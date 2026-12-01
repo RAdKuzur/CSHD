@@ -20,6 +20,7 @@ class CertificateWork extends Certificate
     const SCHOOL = 'школа';
     const POINTS = 'баллы';
     const LIM = 'лим';
+    const INTERMEDIATE = 'промежуточн';
 
     const PLUS = 'Плюс';
 
@@ -32,7 +33,8 @@ class CertificateWork extends Certificate
         string $certificateNumber,
         int $templateId,
         int $participantId,
-        int $status
+        int $status,
+        array $intermediateData = []
     )
     {
         $entity = new static();
@@ -41,7 +43,25 @@ class CertificateWork extends Certificate
         $entity->training_group_participant_id = $participantId;
         $entity->status = $status;
 
+        if (!empty($intermediateData)) {
+            $entity->program_name = $intermediateData['programName'];
+            $entity->project_type = $intermediateData['projectType'];
+            $entity->project_name = $intermediateData['projectName'];
+            $entity->passed_hours = $intermediateData['passedHours'];
+            $entity->total_hours = $intermediateData['totalHours'];
+            $entity->cert_date = $intermediateData['certDate'] ?? null;
+        }
+
         return $entity;
+    }
+
+    /**
+     * Является ли сертификат промежуточным
+     * @return bool
+     */
+    public function isIntermediate()
+    {
+        return !is_null($this->program_name);
     }
 
     /**

@@ -9,6 +9,7 @@ use common\repositories\educational\CertificateTemplatesRepository;
 use frontend\components\GroupParticipantWidget;
 use frontend\components\wizards\CertificateWizard;
 use frontend\forms\certificate\CertificateForm;
+use frontend\forms\certificate\IntermediateCertificateForm;
 use frontend\models\search\SearchCertificate;
 use frontend\models\work\educational\CertificateWork;
 use frontend\models\work\educational\training_group\TrainingGroupParticipantWork;
@@ -75,6 +76,30 @@ class CertificateController extends Controller
         }
 
         return $this->render('create', [
+            'model' => $form,
+        ]);
+    }
+
+    public function actionCreateIntermediate($groupId)
+    {
+        $form = new IntermediateCertificateForm(
+            $groupId,
+            $this->service->buildGroupQuery($groupId),
+            $this->participantRepository->getQueryActiveParticipants([$groupId])
+        );
+
+        $template = $this->service->getIntermediateTemplate();
+        if ($template) {
+            $form->templateId = $template->id;
+        }
+
+        if ($form->load(Yii::$app->request->post()) && $form->validate()) {
+            $certificateIds = $this->service->saveIntermediateCertificates($form);
+            $this->service->uploadCertificates($certificateIds);
+            return $this->redirect(['download-archive']);
+        }
+
+        return $this->render('intermediate-create', [
             'model' => $form,
         ]);
     }
@@ -192,6 +217,20 @@ class CertificateController extends Controller
             'gridHtml' => $this->renderPartial(GroupParticipantWidget::GROUP_PARTICIPANT_VIEW, [
                 'dataProvider' => new ActiveDataProvider([
                     'query' => $this->participantRepository->getParticipantsWithoutCertificates($groupIds),
+                    'pagination' => false,
+                ]),
+            ]),
+        ]);
+    }
+
+    public function actionGetActiveParticipants()
+    {
+        $groupIds = json_decode(Yii::$app->request->get('groupIds'));
+
+        return $this->asJson([
+            'gridHtml' => $this->renderPartial(GroupParticipantWidget::GROUP_PARTICIPANT_VIEW, [
+                'dataProvider' => new ActiveDataProvider([
+                    'query' => $this->participantRepository->getQueryActiveParticipants($groupIds),
                     'pagination' => false,
                 ]),
             ]),

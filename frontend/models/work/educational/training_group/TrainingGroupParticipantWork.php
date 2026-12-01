@@ -20,6 +20,7 @@ use yii\helpers\Url;
  * @property TrainingGroupWork $trainingGroupWork
  * @property GroupProjectThemesWork $groupProjectThemesWork
  * @property CertificateWork $certificateWork
+ * @property CertificateWork[] $certificatesWork
  */
 
 class TrainingGroupParticipantWork extends TrainingGroupParticipant
@@ -107,21 +108,26 @@ class TrainingGroupParticipantWork extends TrainingGroupParticipant
     }
 
     /**
-     * Выводит инфу о сертификате через подсказчик и иконку
-     * @return string
+     * Выводит инфу о всех сертификатах участника через подсказчик и иконку
+     * @return array [['raw' => string, 'id' => int], ...]
      */
-    public function getRawCertificate()
+    public function getRawCertificates()
     {
-        if ($certificate = $this->certificateWork) {
+        $result = [];
+        foreach ($this->certificatesWork as $certificate) {
             $string = '<b>Сертификат № ' . $certificate->getCertificateLongNumber() . ' ' . $certificate->getPrettyStatus() . '</b>';
             if ($certificate->isSend()) {
                 $svgColor = HtmlBuilder::SVG_PRIMARY_COLOR;
             } else {
                 $svgColor = HtmlBuilder::SVG_CRITICAL_COLOR;
             }
-            return HtmlBuilder::createTooltipIcon($string, FilePaths::SVG_CERTIFICATE, $svgColor);
+            $result[] = [
+                'raw' => HtmlBuilder::createTooltipIcon($string, FilePaths::SVG_CERTIFICATE, $svgColor),
+                'id' => $certificate->id,
+            ];
         }
-        return '';
+
+        return $result;
     }
 
     public function getCertificateWork()
@@ -247,6 +253,7 @@ class TrainingGroupParticipantWork extends TrainingGroupParticipant
 
     public function getCertificatesWork()
     {
-        return $this->hasOne(CertificateWork::class, ['training_group_participant_id' => 'id']);
+        return $this->hasMany(CertificateWork::class, ['training_group_participant_id' => 'id'])
+            ->orderBy(['certificate_number' => SORT_ASC]);
     }
 }

@@ -114,6 +114,12 @@ $this->params['breadcrumbs'][] = 'Группа '.$this->title;
                     '',
                     ButtonsFormatter::createParameterLink($model->id)),
                 ButtonsFormatter::anyOneLink(
+                    'Сгенерировать промежуточные сертификаты',
+                    Yii::$app->frontUrls::CERTIFICATE_CREATE_INTERMEDIATE,
+                    ButtonsFormatter::BTN_PRIMARY,
+                    '',
+                    ButtonsFormatter::createParameterLink($model->id, 'groupId')),
+                ButtonsFormatter::anyOneLink(
                     'Отправить сертификаты',
                     Yii::$app->frontUrls::CERTIFICATE_SEND_ALL,
                     ButtonsFormatter::BTN_SUCCESS,

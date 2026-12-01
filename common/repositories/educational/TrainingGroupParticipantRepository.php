@@ -5,6 +5,7 @@ namespace common\repositories\educational;
 use common\components\traits\CommonDatabaseFunctions;
 use frontend\models\work\order\OrderTrainingWork;
 use common\components\dictionaries\base\NomenclatureDictionary;
+use common\components\dictionaries\base\StudyStatusDictionary;
 use common\repositories\providers\group_participant\TrainingGroupParticipantProvider;
 use common\repositories\providers\group_participant\TrainingGroupParticipantProviderInterface;
 use DomainException;
@@ -100,6 +101,17 @@ class TrainingGroupParticipantRepository
             ->where(['training_group.id' => $groupId])
             ->andWhere(['success' => 1])
             ->andWhere(['IS', 'certificate.training_group_participant_id', null]);
+    }
+
+    /**
+     * Все активные (зачисленные) участники групп — для промежуточных сертификатов,
+     * где выбор получателей делает пользователь
+     */
+    public function getQueryActiveParticipants(array $groupIds)
+    {
+        return TrainingGroupParticipantWork::find()
+            ->where(['IN', 'training_group_id', $groupIds])
+            ->andWhere(['IN', 'status', [StudyStatusDictionary::ACTIVE, StudyStatusDictionary::TRANSFER_IN]]);
     }
 
     public function prepareCreate($groupId, $participantId, $sendMethod)

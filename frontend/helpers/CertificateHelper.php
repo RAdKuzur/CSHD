@@ -3,7 +3,9 @@
 namespace frontend\helpers;
 
 use frontend\models\work\dictionaries\ForeignEventParticipantsWork;
+use frontend\models\work\educational\CertificateWork;
 use frontend\models\work\educational\training_group\TrainingGroupParticipantWork;
+use Yii;
 
 class CertificateHelper
 {
@@ -40,6 +42,17 @@ class CertificateHelper
         return 'успешно '. $genderVerbs[0] . ' обучение по дополнительной общеразвивающей программе 
                             "'.$participant->trainingGroupWork->trainingProgramWork->name.'" в объеме '
                             .$participant->trainingGroupWork->trainingProgram->capacity .' ак. ч.'. $typeText;
+    }
+
+    public static function getIntermediateText(CertificateWork $certificate, array $genderVerbs)
+    {
+        $projectType = mb_strtolower(Yii::$app->projectType->get($certificate->project_type));
+
+        return 'успешно '. $genderVerbs[0] . ' обучение по дополнительной общеразвивающей программе
+                            "'. $certificate->program_name .'" в объеме '
+                            . $certificate->passed_hours .' из '. $certificate->total_hours .' ак. ч., '
+                            . $genderVerbs[1] .' '. $projectType .' проект "'
+                            . $certificate->project_name .'" и '. $genderVerbs[2] .' на научной конференции.';
     }
 
     public static function getPointText(TrainingGroupParticipantWork $participant, int $maxPoints = 100) {

@@ -242,14 +242,17 @@ class TrainingGroupCombinedForm extends Model
             if (!is_null($participant->participantWork)){
                 $partLink = StringFormatter::stringAsLink($participant->participantWork->getFIO(PersonInterface::FIO_FULL),
                     Url::to([Yii::$app->frontUrls::PARTICIPANT_VIEW, 'id' => $participant->participant_id]));
-                $certificateLink = StringFormatter::stringAsLink($participant->getRawCertificate(),
-                    Url::to([Yii::$app->frontUrls::CERTIFICATE_VIEW, 'id' => $participant->certificateWork->id]));
+                $certificateLinks = '';
+                foreach ($participant->getRawCertificates() as $certificate) {
+                    $certificateLinks .= ' ' . StringFormatter::stringAsLink($certificate['raw'],
+                            Url::to([Yii::$app->frontUrls::CERTIFICATE_VIEW, 'id' => $certificate['id']]));
+                }
 
                 $result[] = HtmlBuilder::createSubtitleAndClarification(
                     $partLink,
                     ' ' . $participant->participantWork->createRawDisclosurePDProhibited()
                     . ' ' . $participant->getRawStatus()
-                    . ' ' . $certificateLink,
+                    . ' ' . $certificateLinks,
                     '');
             }
         }

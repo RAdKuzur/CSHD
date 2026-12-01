@@ -4,10 +4,12 @@ namespace frontend\services\educational;
 
 use common\helpers\files\FilesHelper;
 use common\repositories\educational\CertificateRepository;
+use common\repositories\educational\CertificateTemplatesRepository;
 use common\repositories\educational\TrainingGroupParticipantRepository;
 use common\repositories\educational\TrainingGroupRepository;
 use frontend\components\wizards\CertificateWizard;
 use frontend\forms\certificate\CertificateForm;
+use frontend\forms\certificate\IntermediateCertificateForm;
 use frontend\models\work\educational\CertificateWork;
 use Yii;
 use yii\helpers\FileHelper;
@@ -120,6 +122,59 @@ class CertificateService
     public function downloadCertificates()
     {
         CertificateWizard::archiveDownload();
+    }
+
+    /**
+     * Сохранение промежуточных сертификатов в БД
+     *
+     * @param \frontend\forms\certificate\IntermediateCertificateForm $form
+     * @return int[]
+     */
+    public function saveIntermediateCertificates(IntermediateCertificateForm $form)
+    {
+        $currentNumber = $this->generateNumber();
+        $ids = [];
+        if (is_array($form->participants)) {
+            foreach ($form->participants as $participantId) {
+                $ids[] = $this->repository->save(
+                    CertificateWork::fill(
+                        $currentNumber,
+                        $form->templateId,
+                        $participantId,
+                        CertificateWork::STATUS_CREATE,
+                        [
+                            'programName' => $form->programName,
+                            'projectType' => $form->projectType,
+                            'projectName' => $form->projectName,
+                            'passedHours' => $form->passedHours,
+                            'totalHours' => $form->totalHours,
+                            'certDate' => $form->certDate,
+                        ]
+                    )
+                );
+                $currentNumber++;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Шаблон для промежуточных сертификатов: ищется по имени с «промежуточн»,
+     * если не найден — используется первый (стандартный)
+     *
+     * @return \frontend\models\work\CertificateTemplatesWork|null
+     */
+    public function getIntermediateTemplate()
+    {
+        $templatesRepository = Yii::createObject(CertificateTemplatesRepository::class);
+        $template = $templatesRepository->getByNameLike(CertificateWork::INTERMEDIATE);
+        if (!$template) {
+            $templates = $templatesRepository->getAll();
+            $template = $templates[0] ?? null;
+        }
+
+        return $template;
     }
 
     public function buildGroupQuery(?int $groupId)

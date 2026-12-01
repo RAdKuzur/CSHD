@@ -26,7 +26,10 @@ class CertificateWizard
         string $path = null
     )
     {
-        if (strripos($certificate->certificateTemplatesWork->name, CertificateWork::TECHNOSUMMER)) {
+        if ($certificate->isIntermediate()) {
+            $mpdf = CertificateWizard::certificateIntermediate($certificate, $participant);
+        }
+        else if (strripos($certificate->certificateTemplatesWork->name, CertificateWork::TECHNOSUMMER)) {
             if (
                 strripos($certificate->certificateTemplatesWork->name, CertificateWork::INTENSIVE) ||
                 strripos($certificate->certificateTemplatesWork->name, CertificateWork::PRO)
@@ -81,6 +84,18 @@ class CertificateWizard
         $size = CertificateHelper::getTextSize(strlen($trainedText));
 
         $content = CertificateBuilder::createStandardCertificate($certificate, $participant, $size, $trainedText);
+        $path = Yii::$app->basePath . '/../' . $certificate->certificateTemplatesWork->path;
+        return CertificateBuilder::createPdfClass($content, $path);
+    }
+
+    private static function certificateIntermediate(CertificateWork $certificate, TrainingGroupParticipantWork $participant)
+    {
+        $genderVerbs = CertificateHelper::getGenderVerbs($participant->participantWork);
+
+        $trainedText = CertificateHelper::getIntermediateText($certificate, $genderVerbs);
+        $size = CertificateHelper::getTextSize(strlen($trainedText));
+
+        $content = CertificateBuilder::createStandardCertificate($certificate, $participant, $size, $trainedText, $certificate->cert_date);
         $path = Yii::$app->basePath . '/../' . $certificate->certificateTemplatesWork->path;
         return CertificateBuilder::createPdfClass($content, $path);
     }

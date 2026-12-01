@@ -17,6 +17,11 @@ class CertificateTemplatesRepository
         return CertificateTemplatesWork::find()->where(['id' => $id])->one();
     }
 
+    public function getByNameLike(string $name)
+    {
+        return CertificateTemplatesWork::find()->where(['like', 'name', $name])->one();
+    }
+
     public function getAll()
     {
         return CertificateTemplatesWork::find()->all();

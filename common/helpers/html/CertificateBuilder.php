@@ -17,9 +17,11 @@ class CertificateBuilder
     const KISELEV_SEAL_START_DATE = '2022-12-07';
     const KISELEV_SEAL_END_DATE = '2022-12-23';
 
-    public static function createStandardCertificate(CertificateWork $certificate, TrainingGroupParticipantWork $participant, int $textSize, string $text)
+    public static function createStandardCertificate(CertificateWork $certificate, TrainingGroupParticipantWork $participant, int $textSize, string $text, string $date = null)
     {
-        $date = $participant->trainingGroupWork->protection_date;
+        if (is_null($date)) {
+            $date = $participant->trainingGroupWork->protection_date;
+        }
         $content = '<body>
             <div>
             <table>

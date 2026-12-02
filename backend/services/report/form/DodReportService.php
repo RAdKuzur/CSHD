@@ -300,21 +300,14 @@ class DodReportService
 
         $participantsQueriesAll = $this->createParticipantQuery($groupsFocus, $endDate);
         $participantsQueriesAges = $this->createParticipantQueryByAges($groupsFocus, $endDate);
-        $participantsAll = $this->participantRepository->findAll($participantsQueriesAll['all']);
+
         $participantsAges = [];
         foreach ($participantsQueriesAges as $index => $query) {
-            $participantsAges[$index] = count(
-                array_unique(
-                    ArrayHelper::getColumn(
-                        $this->participantRepository->findAll($query),
-                        'participant_id'
-                    )
-                )
-            );
+            $participantsAges[$index] = $this->countUniqueParticipants($query);
         }
 
         return [
-            'all' => count(array_unique(ArrayHelper::getColumn($participantsAll, 'participant_id'))),
+            'all' => $this->countUniqueParticipants($participantsQueriesAll['all']),
             'ages' => $participantsAges,
         ];
     }

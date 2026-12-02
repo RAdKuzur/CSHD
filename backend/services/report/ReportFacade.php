@@ -104,11 +104,21 @@ class ReportFacade
     public static function generateDod(DodForm $form, DodReportService $service) : array
     {
         $result = [];
-        $result['section3'] = $service->fillSection3($form->startDate, $form->endDate);
-        $result['section4'] = $service->fillSection4($form->startDate, $form->endDate);
-        $result['section5'] = $service->fillSection5($form->startDate, $form->endDate);
-        $result['section10'] = $service->fillSection10();
-        $result['section11'] = $service->fillSection11();
+        $result['section3'] = self::measureTime('ДОД (раздел 3)', function () use ($service, $form) {
+            return $service->fillSection3($form->startDate, $form->endDate);
+        });
+        $result['section4'] = self::measureTime('ДОД (раздел 4)', function () use ($service, $form) {
+            return $service->fillSection4($form->startDate, $form->endDate);
+        });
+        $result['section5'] = self::measureTime('ДОД (раздел 5)', function () use ($service, $form) {
+            return $service->fillSection5($form->startDate, $form->endDate);
+        });
+        $result['section10'] = self::measureTime('ДОД (раздел 10)', function () use ($service) {
+            return $service->fillSection10();
+        });
+        $result['section11'] = self::measureTime('ДОД (раздел 11)', function () use ($service) {
+            return $service->fillSection11();
+        });
 
         return $result;
     }
@@ -123,17 +133,41 @@ class ReportFacade
     public static function generateSA(SAForm $form, StateAssignmentReportService $service) : array
     {
         $result = [];
-        $result['section31'] = $service->fillSection31($form->startDate, $form->endDate);
-        $result['section32'] = $service->fillSection32($form->startDate, $form->endDate, $form->type);
+        $result['section31'] = self::measureTime('ГЗ (раздел 3.1)', function () use ($service, $form) {
+            return $service->fillSection31($form->startDate, $form->endDate);
+        });
+        $result['section32'] = self::measureTime('ГЗ (раздел 3.2)', function () use ($service, $form) {
+            return $service->fillSection32($form->startDate, $form->endDate, $form->type);
+        });
 
         return $result;
     }
     public static function generateEC(ECForm $form, EffectiveContractReportService $service)
     {
         $result = [];
-        $result['sectionDod'] = $service->fillDodSection($form->startDate, $form->endDate, $form->budget);
-        $result['sectionParticipant'] = $service->fillParticipantSection($form->startDate, $form->endDate, $form->budget);
+        $result['sectionDod'] = self::measureTime('ЭК (раздел ДОД)', function () use ($service, $form) {
+            return $service->fillDodSection($form->startDate, $form->endDate, $form->budget);
+        });
+        $result['sectionParticipant'] = self::measureTime('ЭК (раздел участников)', function () use ($service, $form) {
+            return $service->fillParticipantSection($form->startDate, $form->endDate, $form->budget);
+        });
 
+        return $result;
+    }
+
+    /**
+     * Замер времени выполнения с записью в лог (таблица log)
+     *
+     * @param string $label
+     * @param callable $fn
+     * @return mixed
+     */
+    private static function measureTime(string $label, callable $fn)
+    {
+        $startTime = new DateTime();
+        $result = $fn();
+        $interval = $startTime->diff(new DateTime());
+        LogFactory::createBaseLog(LogInterface::LVL_INFO, "Время подсчета {$label}: {$interval->format('%s.%f')}");
         return $result;
     }
 }

@@ -43,7 +43,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
         <?= $form->field($model, 'startDate', ['template' => '{label}&nbsp;{input}',
             'options' => ['class' => 'form-group form-inline']])->widget(\yii\jui\DatePicker::class, [
-            'dateFormat' => 'php:Y-m-d',
+            'dateFormat' => 'php:d.m.Y',
             'language' => 'ru',
             'options' => [
                 'placeholder' => '',
@@ -60,7 +60,7 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="col-xs-6 block-report">
         <?= $form->field($model, 'endDate', [ 'template' => '{label}&nbsp;{input}',
             'options' => ['class' => 'form-group form-inline']])->widget(\yii\jui\DatePicker::class, [
-            'dateFormat' => 'php:Y-m-d',
+            'dateFormat' => 'php:d.m.Y',
             'language' => 'ru',
             'options' => [
                 'placeholder' => '',

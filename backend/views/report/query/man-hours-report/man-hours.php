@@ -17,8 +17,8 @@ use yii\widgets\ActiveForm;
 // Получаем предыдущий год
 $previousYear = date('Y') - 1;
 $currentYear = date('Y');
-$defaultStartDate = $previousYear . '-01-01';
-$defaultEndDate = $currentYear . '-01-01';
+$defaultStartDate = '01.01.' . $previousYear;
+$defaultEndDate = '01.01.' . $currentYear;
 
 // Устанавливаем значения по умолчанию для модели, если они еще не установлены
 if (empty($model->startDate)) {
@@ -88,7 +88,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
             <?= $form->field($model, 'startDate', ['template' => '{label}&nbsp;{input}',
                     'options' => ['class' => 'form-group form-inline']])->widget(\yii\jui\DatePicker::class, [
-                    'dateFormat' => 'php:Y-m-d',
+                    'dateFormat' => 'php:d.m.Y',
                     'language' => 'ru',
                     'options' => [
                             'placeholder' => '',
@@ -105,7 +105,7 @@ $this->params['breadcrumbs'][] = $this->title;
         <div class="col-xs-4 block-report float-block-report">
             <?= $form->field($model, 'endDate', [ 'template' => '{label}&nbsp;{input}',
                     'options' => ['class' => 'form-group form-inline']])->widget(\yii\jui\DatePicker::class, [
-                    'dateFormat' => 'php:Y-m-d',
+                    'dateFormat' => 'php:d.m.Y',
                     'language' => 'ru',
                     'options' => [
                             'placeholder' => '',

@@ -87,6 +87,9 @@ class DebugReportService
             // Количество учеников
             $studentsCount = count($this->participantRepository->getParticipantsFromGroups([$group->id]));
 
+            // Направленность из образовательной программы группы
+            $focusName = $this->getGroupFocusName($group);
+
             if ($calculateType === ManHoursReportForm::MAN_HOURS_PROGRAM) {
                 // 1. Объем программы (capacity, ак. ч.)
                 $capacity = 0;
@@ -109,6 +112,7 @@ class DebugReportService
                 $data[] = [
                     (string)$group->number,        // 'Группа'
                     $group->getProgramName(),     // 'Образовательная программа'
+                    $focusName,                   // 'Направленность'
                     (string)$capacity,            // 'Объем программы (ак. ч.)'
                     (string)$lessonsScheduleCount,// 'Кол-во занятий в расписании'
                     (string)$studentsCount,       // 'Кол-во учеников'
@@ -147,6 +151,7 @@ class DebugReportService
                 $data[] = [
                     (string)$group->number,
                     $group->getProgramName(),
+                    $focusName,
                     (string)(!empty($teacherIds) ? $teacherThemesCount : $allLessonsCount),
                     (string)$allLessonsCount,
                     (string)$studentsCount,
@@ -158,6 +163,22 @@ class DebugReportService
         return $data;
     }
 
+
+    /**
+     * Название направленности из образовательной программы группы
+     *
+     * @param TrainingGroupWork $group
+     * @return string
+     */
+    private function getGroupFocusName(TrainingGroupWork $group): string
+    {
+        $program = $group->trainingProgramWork;
+        if (empty($program)) {
+            return '';
+        }
+
+        return (string)Yii::$app->focus->get($program->focus);
+    }
 
     /**
      * @param ForeignEventWork[] $events

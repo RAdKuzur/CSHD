@@ -8,6 +8,7 @@ use backend\services\report\mock\ReportManHoursMockService;
 use backend\services\report\ReportFacade;
 use backend\services\report\ReportManHoursService;
 use common\components\traits\AccessControl;
+use common\helpers\DateFormatter;
 use Yii;
 use yii\base\InvalidConfigException;
 use yii\web\BadRequestHttpException;
@@ -37,6 +38,10 @@ class ManHoursReportController extends Controller
     {
         $form = Yii::createObject(ManHoursReportForm::class);
         if ($form->load(Yii::$app->request->post())) {
+            // даты приходят из формы в формате d.m.Y — переводим в Y-m-d для запросов
+            $form->startDate = DateFormatter::format($form->startDate, DateFormatter::dmY_dot, DateFormatter::Ymd_dash);
+            $form->endDate = DateFormatter::format($form->endDate, DateFormatter::dmY_dot, DateFormatter::Ymd_dash);
+
             $result = ReportFacade::generateManHoursReport($form, $this->service);
 
             return $this->render('man-hours-result', [

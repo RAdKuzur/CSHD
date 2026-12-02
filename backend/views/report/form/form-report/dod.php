@@ -15,8 +15,8 @@ $this->title = 'Отчет 1-ДОД';
 // Получаем предыдущий год
 $previousYear = date('Y') - 1;
 $currentYear = date('Y');
-$defaultStartDate = $previousYear . '-01-01';
-$defaultEndDate = $previousYear . '-12-31';
+$defaultStartDate = '01.01.' . $previousYear;
+$defaultEndDate = '31.12.' . $previousYear;
 
 // Устанавливаем значения по умолчанию для модели, если они еще не установлены
 if (empty($model->startDate)) {
@@ -47,7 +47,7 @@ if (empty($model->endDate)) {
 
         <?= $form->field($model, 'startDate', ['template' => '{label}&nbsp;{input}',
                 'options' => ['class' => 'form-group form-inline']])->widget(\yii\jui\DatePicker::class, [
-                'dateFormat' => 'php:Y-m-d',
+                'dateFormat' => 'php:d.m.Y',
                 'language' => 'ru',
                 'options' => [
                         'id' => 'date1',
@@ -66,7 +66,7 @@ if (empty($model->endDate)) {
     <div class="col-xs-6 block-report">
         <?= $form->field($model, 'endDate', [ 'template' => '{label}&nbsp;{input}',
                 'options' => ['class' => 'form-group form-inline']])->widget(\yii\jui\DatePicker::class, [
-                'dateFormat' => 'php:Y-m-d',
+                'dateFormat' => 'php:d.m.Y',
                 'language' => 'ru',
                 'options' => [
                         'id' => 'date2',
@@ -97,9 +97,28 @@ if (empty($model->endDate)) {
 <script>
     var elem = document.getElementById('date1');
 
+    // разбор даты из формата дд.мм.гггг
+    function parseRuDate(value) {
+        var parts = value.split('.');
+        if (parts.length !== 3) {
+            return null;
+        }
+        return new Date(parts[2], parts[1] - 1, parts[0]);
+    }
+
+    // форматирование даты в дд.мм.гггг
+    function formatRuDate(date) {
+        return ('0' + date.getDate()).slice(-2) + '.' +
+            ('0' + (date.getMonth() + 1)).slice(-2) + '.' +
+            date.getFullYear();
+    }
+
     elem.onchange = function()
     {
-        var startDate = new Date(elem.value);
+        var startDate = parseRuDate(elem.value);
+        if (!startDate) {
+            return;
+        }
         var endDate = new Date(startDate.getFullYear(), 11, 31); // 31 декабря того же года
 
         // Получаем текущую дату
@@ -111,9 +130,7 @@ if (empty($model->endDate)) {
         }
 
         var elem2 = document.getElementById('date2');
-        elem2.value = endDate.getFullYear() + "-" +
-            ('0' + (endDate.getMonth() + 1)).slice(-2) + "-" +
-            ('0' + endDate.getDate()).slice(-2);
+        elem2.value = formatRuDate(endDate);
     }
 
     // Инициализация начальных значений при загрузке страницы
@@ -122,11 +139,11 @@ if (empty($model->endDate)) {
         if (!elem.value) {
             var currentYear = new Date().getFullYear();
             var previousYear = currentYear - 1;
-            elem.value = previousYear + "-01-01";
+            elem.value = '01.01.' + previousYear;
 
             // Устанавливаем 31.12 предыдущего года
             var elem2 = document.getElementById('date2');
-            elem2.value = previousYear + "-12-31";
+            elem2.value = '31.12.' + previousYear;
         }
     });
 </script>

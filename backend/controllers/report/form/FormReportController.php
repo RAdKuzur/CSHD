@@ -53,11 +53,24 @@ class FormReportController extends Controller
         return $this->render('form-list');
     }
 
+    /**
+     * Даты приходят из формы в формате d.m.Y — переводим в Y-m-d для запросов.
+     * Если дата уже в Y-m-d (старая страница из кэша), останется без изменений.
+     *
+     * @param DodForm|SAForm|ECForm $model
+     */
+    private function normalizeFormDates($model): void
+    {
+        $model->startDate = DateFormatter::format($model->startDate, DateFormatter::dmY_dot, DateFormatter::Ymd_dash);
+        $model->endDate = DateFormatter::format($model->endDate, DateFormatter::dmY_dot, DateFormatter::Ymd_dash);
+    }
+
     public function actionDod()
     {
         $model = new DodForm();
 
         if ($model->load(Yii::$app->request->post())) {
+            $this->normalizeFormDates($model);
             $loader = new ReportDodLoader(
                 'report_DOD.xlsx',
                 'DOD_report_' .
@@ -78,6 +91,7 @@ class FormReportController extends Controller
         $model = new SAForm();
 
         if ($model->load(Yii::$app->request->post())) {
+            $this->normalizeFormDates($model);
             $loader = new ReportSALoader(
                 'report_GZ.xlsx',
                 'SA_report_' .
@@ -95,6 +109,7 @@ class FormReportController extends Controller
     public function actionEffectiveContract(){
         $model = new ECForm();
         if($model->load(Yii::$app->request->post()) && $model->validate()){
+            $this->normalizeFormDates($model);
 
             $loader = new ReportECLoader(
                 'report_EC.xlsx',

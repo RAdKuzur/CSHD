@@ -7,8 +7,8 @@ $this->title = 'Эффективный контракт';
 $this->params['breadcrumbs'][] = $this->title;
     // Получаем предыдущий год
     $previousYear = date('Y') - 1;
-    $defaultStartDate = $previousYear . '-01-01';
-    $defaultEndDate = $previousYear . '-12-31';
+    $defaultStartDate = '01.01.' . $previousYear;
+    $defaultEndDate = '31.12.' . $previousYear;
 
     // Устанавливаем значения по умолчанию для модели, если они еще не установлены
     if (empty($model->startDate)) {
@@ -21,7 +21,7 @@ $this->params['breadcrumbs'][] = $this->title;
 <?php $form = ActiveForm::begin(['id' => 'effective-contract']);?>
 <?= $form->field($model, 'startDate', ['template' => '{label}&nbsp;{input}',
     'options' => ['class' => 'form-group form-inline']])->widget(\yii\jui\DatePicker::class, [
-    'dateFormat' => 'php:Y-m-d',
+    'dateFormat' => 'php:d.m.Y',
     'language' => 'ru',
     'options' => [
         'id' => 'date1',
@@ -36,7 +36,7 @@ $this->params['breadcrumbs'][] = $this->title;
     ]])->label('С') ?>
     <?= $form->field($model, 'endDate', [ 'template' => '{label}&nbsp;{input}',
         'options' => ['class' => 'form-group form-inline']])->widget(\yii\jui\DatePicker::class, [
-        'dateFormat' => 'php:Y-m-d',
+        'dateFormat' => 'php:d.m.Y',
         'language' => 'ru',
         'options' => [
             'id' => 'date2',

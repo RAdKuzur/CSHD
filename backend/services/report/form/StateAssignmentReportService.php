@@ -55,6 +55,24 @@ class StateAssignmentReportService
 
     private ReportManHoursService $manHoursService;
 
+    /**
+     * Кеш списка мероприятий по периоду в рамках запроса:
+     * один и тот же запрос нужен всем параметрам раздела 3.1
+     */
+    private array $eventsAllCache = [];
+
+    private function getEventsAll(string $startDate, string $endDate) : array
+    {
+        $key = $startDate . '|' . $endDate;
+        if (!isset($this->eventsAllCache[$key])) {
+            $this->eventsAllCache[$key] = $this->foreignEventRepository->getByDatesAndLevels(
+                $startDate, $endDate,
+                [EventLevelDictionary::REGIONAL, EventLevelDictionary::FEDERAL, EventLevelDictionary::INTERNATIONAL, EventLevelDictionary::INTERREGIONAL]
+            );
+        }
+        return $this->eventsAllCache[$key];
+    }
+
     public function __construct(
         TrainingGroupReportBuilder $groupBuilder,
         GroupParticipantReportBuilder $participantBuilder,
@@ -342,10 +360,7 @@ class StateAssignmentReportService
         $groupsQuery = $this->groupBuilder->filterGroupsByBudget($groupsQuery, [TrainingGroupWork::IS_BUDGET]);
         $groupsAll = $this->groupRepository->findAll($groupsQuery);
 
-        $eventsAll = $this->foreignEventRepository->getByDatesAndLevels(
-            $startDate, $endDate,
-            [EventLevelDictionary::REGIONAL, EventLevelDictionary::FEDERAL, EventLevelDictionary::INTERNATIONAL, EventLevelDictionary::INTERREGIONAL]
-        );
+        $eventsAll = $this->getEventsAll($startDate, $endDate);
 
         return [
             self::PARAM_DUPLICATE => in_array(self::PARAM_DUPLICATE, $params) ? $this->calculateParamDuplicate($groupsAll) : -1,
@@ -371,10 +386,7 @@ class StateAssignmentReportService
         $groupsQuery = $this->groupBuilder->filterGroupsByBudget($groupsQuery, [TrainingGroupWork::IS_BUDGET]);
         $groupsAll = $this->groupRepository->findAll($groupsQuery);
 
-        $eventsAll = $this->foreignEventRepository->getByDatesAndLevels(
-            $startDate, $endDate,
-            [EventLevelDictionary::REGIONAL, EventLevelDictionary::FEDERAL, EventLevelDictionary::INTERNATIONAL, EventLevelDictionary::INTERREGIONAL]
-        );
+        $eventsAll = $this->getEventsAll($startDate, $endDate);
 
         //специально для ЦОД
         $codEvents = [];

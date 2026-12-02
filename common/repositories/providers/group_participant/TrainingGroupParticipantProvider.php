@@ -5,6 +5,7 @@ namespace common\repositories\providers\group_participant;
 use DomainException;
 use frontend\models\work\educational\training_group\TrainingGroupParticipantWork;
 use Yii;
+use yii\helpers\ArrayHelper;
 
 class TrainingGroupParticipantProvider implements TrainingGroupParticipantProviderInterface
 {
@@ -21,6 +22,28 @@ class TrainingGroupParticipantProvider implements TrainingGroupParticipantProvid
     public function getParticipantsFromGroups(array $groupId)
     {
         return TrainingGroupParticipantWork::find()->where(['IN', 'training_group_id', $groupId])->all();
+    }
+
+    /**
+     * Количество участников по каждой группе одним запросом
+     *
+     * @param int[] $groupIds
+     * @return array карта [training_group_id => количество участников]
+     */
+    public function getCountsByGroupIds(array $groupIds): array
+    {
+        if (empty($groupIds)) {
+            return [];
+        }
+
+        $rows = TrainingGroupParticipantWork::find()
+            ->select(['training_group_id', 'COUNT(*) as cnt'])
+            ->where(['IN', 'training_group_id', $groupIds])
+            ->groupBy('training_group_id')
+            ->asArray()
+            ->all();
+
+        return ArrayHelper::map($rows, 'training_group_id', 'cnt');
     }
 
     public function getSuccessParticipantsFromGroup(int $groupId)

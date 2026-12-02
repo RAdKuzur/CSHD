@@ -41,6 +41,21 @@ class TrainingGroupLessonRepository
         return $this->provider->getByIds($ids);
     }
 
+    /**
+     * Все занятия нескольких групп одним запросом
+     *
+     * @param int[] $groupIds
+     * @return \frontend\models\work\educational\training_group\TrainingGroupLessonWork[]
+     */
+    public function getByGroupIds(array $groupIds)
+    {
+        if (get_class($this->provider) == TrainingGroupLessonProvider::class) {
+            return $this->provider->getByGroupIds($groupIds);
+        } else {
+            throw new DomainException('Mock-провайдер не имеет реализации метода getByGroupIds');
+        }
+    }
+
     public function getLessonsFromGroup($id)
     {
         return $this->provider->getLessonsFromGroup($id);

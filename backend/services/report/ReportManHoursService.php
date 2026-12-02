@@ -16,7 +16,6 @@ use common\repositories\educational\TrainingGroupParticipantRepository;
 use common\repositories\educational\TrainingGroupRepository;
 use common\repositories\educational\VisitRepository;
 use DateTime;
-use frontend\models\work\educational\journal\VisitLesson;
 use frontend\models\work\educational\journal\VisitWork;
 use Yii;
 use yii\db\ActiveQuery;
@@ -123,18 +122,34 @@ class ReportManHoursService implements ManHoursServiceInterface
 
         $result = 0;
         $startTime = new DateTime();
+
+        // Декодируем json-записи посещений один раз и собираем все id уроков
+        $decodedVisits = [];
+        $lessonIds = [];
         foreach ($visits as $visit) {
             /** @var VisitWork $visit */
-            if (count($teacherLessonIds) > 0) {
-                $lessons = VisitLesson::fromString($visit->lessons, $this->lessonRepository);
-                foreach ($lessons as $lesson) {
-                    $result += ReportHelper::checkVisitLesson($lesson, $startDate, $endDate, $calculateType, $teacherLessonIds);
-                }
-            }
-            else {
-                $result += ReportHelper::calculateAttendanceOptimized($visit->lessons, $calculateType, $startDate, $endDate);
+            $entries = json_decode($visit->lessons, true) ?: [];
+            $decodedVisits[] = $entries;
+            foreach ($entries as $entry) {
+                $lessonIds[$entry['lesson_id']] = true;
             }
         }
+
+        // Даты всех уроков одним запросом вместо запроса на каждый урок/посещение
+        $lessonDateMap = ReportHelper::getLessonDateMap(array_keys($lessonIds));
+
+        // Карта уроков выбранных педагогов для O(1)-проверок
+        $teacherLessonIdMap = array_fill_keys($teacherLessonIds, true);
+
+        $result = ReportHelper::countVisitLessons(
+            $decodedVisits,
+            $lessonDateMap,
+            $startDate,
+            $endDate,
+            $calculateType,
+            $teacherLessonIdMap
+        );
+
         $endTime = new DateTime();
         $interval = $startTime->diff($endTime);
         LogFactory::createBaseLog(LogInterface::LVL_INFO, "Время подсчета ч/ч: {$interval->format('%s.%f')}");
@@ -171,6 +186,9 @@ class ReportManHoursService implements ManHoursServiceInterface
             $query = $this->builder->filterGroupsByTeachers($query, $teacherIds);
         }
 
+        // Программы подгружаем сразу, чтобы не делать запрос на каждую группу
+        $query->with('trainingProgramWork');
+
         /** @var \frontend\models\work\educational\training_group\TrainingGroupWork[] $groups */
         $groups = $this->repository->findAll($query);
 
@@ -180,29 +198,18 @@ class ReportManHoursService implements ManHoursServiceInterface
 
         $groupIds = ArrayHelper::getColumn($groups, 'id');
 
-        // 2. Считаем активных участников для каждой группы
-        $participants = $this->participantRepository->getParticipantsFromGroups($groupIds);
-        $participantsCountByGroup = [];
-        foreach ($participants as $participant) {
-            $gId = $participant->training_group_id;
-            $participantsCountByGroup[$gId] = ($participantsCountByGroup[$gId] ?? 0) + 1;
-        }
+        // 2. Считаем участников каждой группы одним COUNT-запросом
+        $participantsCountByGroup = $this->participantRepository->getCountsByGroupIds($groupIds);
 
         // 3. Расчет: объем часов программы группы * количество участников
         $result = 0;
         foreach ($groups as $group) {
-            $studentsCount = $participantsCountByGroup[$group->id] ?? 0;
+            $studentsCount = (int)($participantsCountByGroup[$group->id] ?? 0);
 
             // Получаем объем часов из связанной программы (training_program.capacity)
             $programHours = 0;
             if (!empty($group->trainingProgramWork)) {
                 $programHours = (float)($group->trainingProgramWork->capacity ?? 0);
-            } elseif (!empty($group->training_program_id)) {
-                // Если релейшен называется иначе или не подгружен:
-                $programHours = (float)(\frontend\models\work\educational\training_program\TrainingProgramWork::find()
-                    ->select('capacity')
-                    ->where(['id' => $group->training_program_id])
-                    ->scalar() ?? 0);
             }
 
             $result += ($studentsCount * $programHours);
@@ -274,12 +281,8 @@ class ReportManHoursService implements ManHoursServiceInterface
                 return $carry;
             }, []);
 
-            $participants = $this->participantRepository->getByIds(
-                ArrayHelper::getColumn(
-                    $uniqueParticipants,
-                    'id'
-                )
-            );
+            // повторная выборка из БД не нужна — строки уже загружены выше
+            $participants = array_values($uniqueParticipants);
 
             $result = count($participants);
         }

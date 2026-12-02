@@ -5,10 +5,7 @@ namespace backend\services\report\mock;
 use backend\helpers\ReportHelper;
 use backend\services\report\interfaces\ManHoursServiceInterface;
 use backend\services\report\ReportFacade;
-use common\repositories\educational\TrainingGroupLessonRepository;
 use common\repositories\providers\group_lesson\TrainingGroupLessonMockProvider;
-use frontend\models\work\educational\journal\VisitLesson;
-use Yii;
 use yii\helpers\ArrayHelper;
 
 class ReportManHoursMockService implements ManHoursServiceInterface
@@ -92,24 +89,62 @@ class ReportManHoursMockService implements ManHoursServiceInterface
             return in_array($lessonMock['training_group_id'], $groupIds);
         });
 
-        $mockRepository = Yii::createObject(
-            TrainingGroupLessonRepository::class,
-            ['provider' => Yii::createObject(
-                TrainingGroupLessonMockProvider::class,
-                    ['data' => $lessonData]
-                )
-            ]
+        // карта дат только по урокам отфильтрованных групп — уроки вне фильтра не учитываются
+        $lessonDateMap = [];
+        foreach ($lessonData as $lesson) {
+            $lessonDateMap[$lesson['id']] = $lesson['lesson_date'];
+        }
+
+        $decodedVisits = [];
+        foreach ($this->visits as $visit) {
+            $decodedVisits[] = json_decode($visit['lessons'], true) ?: [];
+        }
+
+        $result = ReportHelper::countVisitLessons(
+            $decodedVisits,
+            $lessonDateMap,
+            $startDate,
+            $endDate,
+            $calculateType,
+            array_fill_keys($teacherLessonIds, true)
         );
 
-        foreach ($this->visits as $visit) {
-            $lessons = VisitLesson::fromString(
-                $visit['lessons'],
-                $mockRepository
-            );
+        return [
+            'result' => $result,
+            'extraData' => [
+                'groups' => $groups
+            ]
+        ];
+    }
 
-            foreach ($lessons as $lesson) {
-                $result += ReportHelper::checkVisitLesson($lesson, $startDate, $endDate, $calculateType, $teacherLessonIds);
+    /**
+     * Мок подсчета человеко-часов по нормативу программы (capacity * кол-во обучающихся)
+     */
+    public function calculateManHoursProgram(
+        string $startDate,
+        string $endDate,
+        array $branches,
+        array $focuses,
+        array $allowRemotes,
+        array $budgets,
+        array $teacherIds = [],
+        int $mode = ReportFacade::MODE_PURE
+    ): array {
+        $groups = $this->getTrainingGroupsQueryByFilters($startDate, $endDate, $branches, $focuses, $allowRemotes, $budgets);
+        $groupIds = ArrayHelper::getColumn($groups, 'id');
+
+        $participantsCountByGroup = [];
+        foreach ($this->participants as $participant) {
+            $groupId = $participant['training_group_id'];
+            if (in_array($groupId, $groupIds)) {
+                $participantsCountByGroup[$groupId] = ($participantsCountByGroup[$groupId] ?? 0) + 1;
             }
+        }
+
+        $result = 0;
+        foreach ($groups as $group) {
+            $studentsCount = $participantsCountByGroup[$group['id']] ?? 0;
+            $result += $studentsCount * (float)($group['capacity'] ?? 0);
         }
 
         return [

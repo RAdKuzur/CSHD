@@ -19,6 +19,21 @@ class TrainingGroupLessonProvider implements TrainingGroupLessonProviderInterfac
         return TrainingGroupLessonWork::find()->where(['IN', 'id', $ids])->all();
     }
 
+    /**
+     * Все занятия нескольких групп одним запросом
+     *
+     * @param int[] $groupIds
+     * @return TrainingGroupLessonWork[]
+     */
+    public function getByGroupIds(array $groupIds)
+    {
+        if (empty($groupIds)) {
+            return [];
+        }
+
+        return TrainingGroupLessonWork::find()->where(['IN', 'training_group_id', $groupIds])->all();
+    }
+
     public function getLessonsFromGroup($id)
     {
         return TrainingGroupLessonWork::find()

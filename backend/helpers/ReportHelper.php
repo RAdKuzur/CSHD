@@ -6,6 +6,7 @@ use backend\forms\report\ManHoursReportForm;
 use common\models\scaffold\TrainingGroupLesson;
 use frontend\models\work\educational\journal\VisitLesson;
 use frontend\models\work\educational\journal\VisitWork;
+use yii\helpers\ArrayHelper;
 
 class ReportHelper
 {
@@ -105,6 +106,81 @@ class ReportHelper
 
         return $count;
     }
+    /**
+     * Чистый подсчет человеко-часов по декодированным записям посещений.
+     * Не обращается к БД: даты уроков и уроки выбранных педагогов передаются картами.
+     * Семантика полностью совпадает с checkVisitLesson().
+     *
+     * @param array[] $visitLessons список декодированных json-записей вида [['lesson_id' => int, 'status' => int], ...]
+     * @param array $lessonDateMap карта [lesson_id => lesson_date (Y-m-d)]
+     * @param string $startDate
+     * @param string $endDate
+     * @param int $calculateType
+     * @param array $teacherLessonIdMap карта [lesson_id => true] уроков выбранных педагогов (пустая — без фильтра)
+     * @return int
+     */
+    public static function countVisitLessons(
+        array $visitLessons,
+        array $lessonDateMap,
+        string $startDate,
+        string $endDate,
+        int $calculateType,
+        array $teacherLessonIdMap = []
+    ): int {
+        $count = 0;
+        $hasTeacherFilter = count($teacherLessonIdMap) > 0;
+
+        foreach ($visitLessons as $entries) {
+            foreach ($entries as $entry) {
+                $lessonId = $entry['lesson_id'];
+
+                if (!isset($lessonDateMap[$lessonId])) {
+                    continue;
+                }
+                if ($hasTeacherFilter && !isset($teacherLessonIdMap[$lessonId])) {
+                    continue;
+                }
+
+                $lessonDate = $lessonDateMap[$lessonId];
+                if ($lessonDate < $startDate || $lessonDate > $endDate) {
+                    continue;
+                }
+
+                $status = $entry['status'];
+                if ($status == VisitWork::ATTENDANCE || $status == VisitWork::DISTANCE) {
+                    $count++;
+                } elseif ($calculateType == ManHoursReportForm::MAN_HOURS_ALL && $status == VisitWork::NO_ATTENDANCE) {
+                    $count++;
+                }
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * Собирает карту [lesson_id => lesson_date] одним запросом по списку id
+     *
+     * @param int[] $lessonIds
+     * @return array
+     */
+    public static function getLessonDateMap(array $lessonIds): array
+    {
+        if (empty($lessonIds)) {
+            return [];
+        }
+
+        return ArrayHelper::map(
+            TrainingGroupLesson::find()
+                ->select(['id', 'lesson_date'])
+                ->where(['id' => $lessonIds])
+                ->asArray()
+                ->all(),
+            'id',
+            'lesson_date'
+        );
+    }
+
     private static function calculateVisitsByType(string $lessonsJson, int $type)
     {
         $pattern = '/"status":' . $type . '/';

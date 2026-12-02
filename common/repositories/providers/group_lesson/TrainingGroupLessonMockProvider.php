@@ -39,6 +39,15 @@ class TrainingGroupLessonMockProvider implements TrainingGroupLessonProviderInte
         });
     }
 
+    public function getLessonsByGroupsAndPeriod(array $groupIds, string $startDate, string $endDate): array
+    {
+        return array_filter($this->data, function($item) use ($groupIds, $startDate, $endDate) {
+            return in_array($item['training_group_id'], $groupIds)
+                && $item['lesson_date'] >= $startDate
+                && $item['lesson_date'] <= $endDate;
+        });
+    }
+
     public function delete(TrainingGroupLessonWork $model)
     {
         unset($this->data[$model->id]);

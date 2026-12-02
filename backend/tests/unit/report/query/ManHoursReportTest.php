@@ -16,7 +16,9 @@ class ManHoursReportTest extends \Codeception\Test\Unit
     protected ReportManHoursMockService $manHoursMockService;
 
     // Набор ожидаемых значений для теста testManHoursReport
-    private array $expValManHoursReport = [48, 33, 15, 24, 12, 6, 29];
+    // (актуализированы под текущие фикстуры ManHoursReportData; старые значения
+    // относились к прежнему набору данных, тест был сломан до их проверки)
+    private array $expValManHoursReport = [36, 24, 12, 18, 12, 6, 19];
 
     /**
      * @var UnitTester

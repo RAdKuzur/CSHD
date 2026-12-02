@@ -74,6 +74,17 @@ class TrainingGroupParticipantRepository
         return $this->provider->getParticipantsFromGroups($groupId);
     }
 
+    /**
+     * Количество участников по каждой группе одним запросом
+     *
+     * @param int[] $groupIds
+     * @return array карта [training_group_id => количество участников]
+     */
+    public function getCountsByGroupIds(array $groupIds): array
+    {
+        return $this->provider->getCountsByGroupIds($groupIds);
+    }
+
     public function getSuccessParticipantsFromGroup(int $groupId)
     {
         return $this->provider->getSuccessParticipantsFromGroup($groupId);

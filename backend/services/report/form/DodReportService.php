@@ -15,6 +15,7 @@ use frontend\models\work\dictionaries\AuditoriumWork;
 use frontend\models\work\dictionaries\PersonInterface;
 use frontend\models\work\educational\training_group\TrainingGroupWork;
 use Yii;
+use yii\db\ActiveQuery;
 use yii\helpers\ArrayHelper;
 
 class DodReportService
@@ -247,7 +248,6 @@ class DodReportService
     public function calculateParticipantsSection3(array $groupQuery, int $focus,string $endDate) : array
     {
         $queryAll = $this->groupBuilder->filterGroupsByFocuses(clone $groupQuery['all'], [$focus]); // все группы
-        $temp = $queryAll->createCommand()->getRawSql();
         $queryRemote = $this->groupBuilder->filterGroupsByFocuses(clone $groupQuery['remote'], [$focus]); // только с дистантом
         $queryNetwork = $this->groupBuilder->filterGroupsByFocuses(clone $groupQuery['network'], [$focus]); // только сетевые
 
@@ -258,17 +258,27 @@ class DodReportService
         $participantsQueries = $this->createParticipantQuery($groupsAll, $endDate); // готовые запросы по полу обучающихся (все группы)
         $participantsRemoteQueries = $this->createParticipantQuery($groupsRemote, $endDate); // готовые запросы по полу обучающихся (дистант группы)
         $participantsNetworkQueries = $this->createParticipantQuery($groupsNetwork, $endDate); // готовые запросы по полу обучающихся (сетевые группы)
-        $participantsAll = $this->participantRepository->findAll($participantsQueries['all']);// все обучающиеся со всех групп
-        $participantsFemale = $this->participantRepository->findAll($participantsQueries['female']); // только девочки со всех групп
-        $participantsNetworkAll = $this->participantRepository->findAll($participantsNetworkQueries['all']); // все обучающиеся из сетевых групп
-        $participantsRemoteAll = $this->participantRepository->findAll($participantsRemoteQueries['all']); // все обучающиеся с дистант групп
 
         return [
-            'all' => count(array_unique(ArrayHelper::getColumn($participantsAll, 'participant_id'))),
-            'female' => count(array_unique(ArrayHelper::getColumn($participantsFemale, 'participant_id'))),
-            'network' => count(array_unique(ArrayHelper::getColumn($participantsNetworkAll, 'participant_id'))),
-            'remote' => count(array_unique(ArrayHelper::getColumn($participantsRemoteAll, 'participant_id'))),
+            'all' => $this->countUniqueParticipants($participantsQueries['all']), // все обучающиеся со всех групп
+            'female' => $this->countUniqueParticipants($participantsQueries['female']), // только девочки со всех групп
+            'network' => $this->countUniqueParticipants($participantsNetworkQueries['all']), // все обучающиеся из сетевых групп
+            'remote' => $this->countUniqueParticipants($participantsRemoteQueries['all']), // все обучающиеся с дистант групп
         ];
+    }
+
+    /**
+     * Количество уникальных обучающихся по запросу.
+     * Эквивалентно count(array_unique(...participant_id)) по выборке, но считается на стороне БД
+     *
+     * @param ActiveQuery $query
+     * @return int
+     */
+    private function countUniqueParticipants(ActiveQuery $query) : int
+    {
+        return (int) $this->participantRepository->count(
+            $this->participantBuilder->distinct($query, ['participant_id'])
+        );
     }
 
     /**

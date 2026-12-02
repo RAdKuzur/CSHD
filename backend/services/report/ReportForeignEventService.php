@@ -61,31 +61,32 @@ class ReportForeignEventService implements ForeignEventServiceInterface
             $prizeQuery = $this->builder->filterByPrizes(clone $participantQuery, [ParticipantAchievementWork::TYPE_PRIZE]);
             $winQuery = $this->builder->filterByPrizes(clone $participantQuery, [ParticipantAchievementWork::TYPE_WINNER]);
 
+            // Каждый запрос выполняется один раз, результаты переиспользуются и для подсчета, и для сумм
+            $winnerActs = $this->actRepository->findAll($winQuery);
+            $prizerActs = $this->actRepository->findAll($prizeQuery);
+            $participantActs = $this->actRepository->findAll($participantQuery);
+
             $winners = [];
             $prizers = [];
             $participants = [];
-            foreach ($this->actRepository->findAll($winQuery) as $participant) {
+            foreach ($winnerActs as $participant) {
                 $winners[] = ArrayHelper::getColumn($participant->squadParticipantsWork, 'participant_id');
             }
-            foreach ($this->actRepository->findAll($prizeQuery) as $participant) {
+            foreach ($prizerActs as $participant) {
                 $prizers[] = ArrayHelper::getColumn($participant->squadParticipantsWork, 'participant_id');
             }
-            foreach ($this->actRepository->findAll($participantQuery) as $participant) {
+            foreach ($participantActs as $participant) {
                 $participants[] = ArrayHelper::getColumn($participant->squadParticipantsWork, 'participant_id');
             }
-            // count(array_unique(array_merge(...$participants))),
             $result['levels'][$level] = [
                 'participant' => count(array_unique(array_merge(...$participants))),
-                //'participant' => count($this->actRepository->findAll($participantQuery)),
                 'winners' => count(array_unique(array_merge(...$winners))),
                 'prizes' => count(array_unique(array_merge(...$prizers))),
             ];
 
             if (in_array($level, Yii::$app->eventLevel->getReportLevels())) {
-                $tempSumPart += count($this->actRepository->findAll($participantQuery));
-                $tempSumAchieve +=
-                    count($this->actRepository->findAll($winQuery)) +
-                    count($this->actRepository->findAll($prizeQuery));
+                $tempSumPart += count($participantActs);
+                $tempSumAchieve += count($winnerActs) + count($prizerActs);
             }
         }
 

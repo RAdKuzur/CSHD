@@ -88,7 +88,8 @@ class EffectiveContractReportService
         $actsQuery = $this->builder->joinWith($actsQuery, 'foreignEventWork');
         $actsQuery = $this->builder->joinWith($actsQuery, 'actParticipantBranchWork');
         $actsQuery = $this->builder->joinWith($actsQuery, 'participantAchievementWork');
-
+        // жадная загрузка участников отрядов, чтобы не было N+1 при обходе актов
+        $actsQuery = $this->builder->with($actsQuery, 'squadParticipantsWork');
 
 //        $actsQuery = $this->builder->filterByBranches($actsQuery, [
 //            BranchDictionary::TECHNOPARK, BranchDictionary::COD, BranchDictionary::MOBILE_QUANTUM, BranchDictionary::QUANTORIUM, BranchDictionary::CDNTT
@@ -117,6 +118,11 @@ class EffectiveContractReportService
             $prizeQuery = $this->builder->filterByPrizes(clone $participantQuery, [ParticipantAchievementWork::TYPE_PRIZE]);
             $winQuery = $this->builder->filterByPrizes(clone $participantQuery, [ParticipantAchievementWork::TYPE_WINNER]);
 
+            // Каждый запрос выполняется один раз, результаты переиспользуются и для подсчета, и для сумм
+            $winnerActs = $this->actRepository->findAll($winQuery);
+            $prizerActs = $this->actRepository->findAll($prizeQuery);
+            $participantActs = $this->actRepository->findAll($participantQuery);
+
             // Разделяем индивидуальные и командные достижения
             $individualWinners = [];
             $teamWinners = [];
@@ -124,7 +130,7 @@ class EffectiveContractReportService
             $teamPrizers = [];
 
             // Обработка победителей
-            foreach ($this->actRepository->findAll($winQuery) as $actParticipant) {
+            foreach ($winnerActs as $actParticipant) {
                 if (!empty($actParticipant->team_name_id)) {
                     // Командная заявка: сохраняем ID команды
                     $teamWinners[] = $actParticipant->team_name_id;
@@ -137,7 +143,7 @@ class EffectiveContractReportService
             }
 
             // Обработка призеров (аналогично)
-            foreach ($this->actRepository->findAll($prizeQuery) as $actParticipant) {
+            foreach ($prizerActs as $actParticipant) {
                 if (!empty($actParticipant->team_name_id)) {
                     $teamPrizers[] = $actParticipant->team_name_id;
                 } else {
@@ -159,7 +165,7 @@ class EffectiveContractReportService
 
 
             $result[$level] = [
-                'participant' => count($this->actRepository->findAll($participantQuery)),
+                'participant' => count($participantActs),
                 'winners' => $totalWinners,
                 'prizes' => $totalPrizers
             ];
@@ -173,7 +179,7 @@ class EffectiveContractReportService
             ];
 
             if (in_array($level, Yii::$app->eventLevel->getReportLevels())) {
-                $tempSumPart += count($this->actRepository->findAll($participantQuery));
+                $tempSumPart += count($participantActs);
                 $tempSumAchieve += $totalWinners + $totalPrizers;
             }
         }

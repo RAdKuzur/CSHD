@@ -95,11 +95,29 @@ $this->title = 'Отчет гос. задание';
 <script>
     var elem = document.getElementById('date1');
 
+    // разбор даты из формата дд.мм.гггг
+    function parseRuDate(value) {
+        var parts = value.split('.');
+        if (parts.length !== 3) {
+            return null;
+        }
+        return new Date(parts[2], parts[1] - 1, parts[0]);
+    }
+
+    // форматирование даты в дд.мм.гггг
+    function formatRuDate(date) {
+        return ('0' + date.getDate()).slice(-2) + '.' +
+            ('0' + (date.getMonth() + 1)).slice(-2) + '.' +
+            date.getFullYear();
+    }
+
     elem.onchange = function()
     {
-        var Dy = new Date(elem.value);
-        Dy.setFullYear(Dy.getFullYear() + 1);
-        var elem1 = document.getElementById('date2');
-        elem1.value = Dy.getFullYear() + "-" + ('0' + (Dy.getMonth() + 1)).slice(-2) + "-" + ('0' + Dy.getDate()).slice(-2);
+        var startDate = parseRuDate(elem.value);
+        if (!startDate || isNaN(startDate.getTime())) {
+            return;
+        }
+        startDate.setFullYear(startDate.getFullYear() + 1);
+        document.getElementById('date2').value = formatRuDate(startDate);
     }
 </script>

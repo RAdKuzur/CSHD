@@ -219,16 +219,19 @@ class EffectiveContractReportService
             $participantQuery = $this->builder->filterByEventLevels(clone $actsQuery, $queryLevels);
             $prizeQuery = $this->builder->filterByPrizes(clone $participantQuery, [ParticipantAchievementWork::TYPE_PRIZE]);
             $winQuery = $this->builder->filterByPrizes(clone $participantQuery, [ParticipantAchievementWork::TYPE_WINNER]);
+
+            // Каждый запрос выполняется один раз, результаты переиспользуются и для выдачи, и для сумм
+            $winnerActs = $this->actRepository->findAll($winQuery);
+            $prizerActs = $this->actRepository->findAll($prizeQuery);
+
             $result['levels'][$level] = [
-                'participantsWinner' => $this->actRepository->findAll($winQuery),
-                'participantsPrize' => $this->actRepository->findAll($prizeQuery),
+                'participantsWinner' => $winnerActs,
+                'participantsPrize' => $prizerActs,
             ];
 
             if (in_array($level, Yii::$app->eventLevel->getReportLevels())) {
-                $tempSumPart += count($this->actRepository->findAll($participantQuery));
-                $tempSumAchieve +=
-                    count($this->actRepository->findAll($winQuery)) +
-                    count($this->actRepository->findAll($prizeQuery));
+                $tempSumPart += $this->actRepository->count($participantQuery);
+                $tempSumAchieve += count($winnerActs) + count($prizerActs);
             }
         }
         $result['percent'] = $tempSumPart != 0 ? round($tempSumAchieve / $tempSumPart, 2) : 0;

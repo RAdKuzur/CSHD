@@ -382,9 +382,9 @@ class StateAssignmentReportService
             'and',
             ['<=', 'start_date', $endDate],
             ['>=', 'finish_date', $startDate]
-        ])->all();
+        ])->with('branches')->all(); // жадная загрузка веток, чтобы не было N+1
         foreach ($extraEvents as $event) {
-            foreach ($event->getBranches()->all() as $eventBranch) {
+            foreach ($event->branches as $eventBranch) {
                 if($eventBranch->branch == BranchDictionary::COD &&
                     $event->event_level >= EventLevelDictionary::REGIONAL &&
                     $event->event_type == EventTypeDictionary::NON_COMPETITIVE || $event->event_type == EventTypeDictionary::COMPETITIVE

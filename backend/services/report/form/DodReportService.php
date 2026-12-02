@@ -343,11 +343,19 @@ class DodReportService
         $participantsBudgetQuery = $this->createParticipantQuery($budgetGroupAll, $endDate);
         $participantsCommerceQuery = $this->createParticipantQuery($commerceGroupAll, $endDate);
 
-        $participantsBudgetAll = $this->participantRepository->findAll($participantsBudgetQuery['all']);
-        $participantsCommerceAll = $this->participantRepository->findAll($participantsCommerceQuery['all']);
-
-        $budgetIds = array_unique(ArrayHelper::getColumn($participantsBudgetAll, 'participant_id'));
-        $commerceIds = array_unique(ArrayHelper::getColumn($participantsCommerceAll, 'participant_id'));
+        // Выбираем только уникальные participant_id (distinct), без загрузки полных строк
+        $budgetIds = ArrayHelper::getColumn(
+            $this->participantRepository->findAll(
+                $this->participantBuilder->distinct($participantsBudgetQuery['all'], ['participant_id'])
+            ),
+            'participant_id'
+        );
+        $commerceIds = ArrayHelper::getColumn(
+            $this->participantRepository->findAll(
+                $this->participantBuilder->distinct($participantsCommerceQuery['all'], ['participant_id'])
+            ),
+            'participant_id'
+        );
 
         return [
             'budget' => count(array_diff($budgetIds, $commerceIds)),

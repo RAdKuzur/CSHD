@@ -48,6 +48,8 @@ class ReportForeignEventService implements ForeignEventServiceInterface
         $actsQuery = $this->builder->joinWith($actsQuery, 'foreignEventWork');
         $actsQuery = $this->builder->joinWith($actsQuery, 'actParticipantBranchWork');
         $actsQuery = $this->builder->joinWith($actsQuery, 'participantAchievementWork');
+        // жадная загрузка участников отрядов, чтобы не было N+1 при обходе актов
+        $actsQuery = $this->builder->with($actsQuery, 'squadParticipantsWork');
 
         $actsQuery = $this->builder->filterByBranches($actsQuery, array_merge($branches, [NULL]) );
         $actsQuery = $this->builder->filterByFocuses($actsQuery, array_merge($focuses, [NULL]) );

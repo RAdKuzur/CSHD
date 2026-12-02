@@ -16,6 +16,14 @@ class ParticipantReportBuilder
         return $query->joinWith([$relation]);
     }
 
+    /**
+     * Жадная загрузка связи отдельным запросом (без дублирования строк основного запроса)
+     */
+    public function with(ActiveQuery $query, string $relation) : ActiveQuery
+    {
+        return $query->with([$relation]);
+    }
+
     public function filterByBranches(ActiveQuery $query, array $branches = []) : ActiveQuery
     {
         return $query->andWhere(['IN', 'act_participant_branch.branch', $branches]);

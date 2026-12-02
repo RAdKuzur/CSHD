@@ -83,15 +83,17 @@ class ReportFacade
 
     public static function generateParticipantsReport(ForeignEventReportForm $form, ForeignEventServiceInterface $service)
     {
-        return $service->calculateEventParticipants(
-            $form->startDate,
-            $form->endDate,
-            $form->branches,
-            $form->focuses,
-            $form->allowRemotes,
-            $form->levels,
-            $form->mode
-        );
+        return self::measureTime('мероприятия', function () use ($form, $service) {
+            return $service->calculateEventParticipants(
+                $form->startDate,
+                $form->endDate,
+                $form->branches,
+                $form->focuses,
+                $form->allowRemotes,
+                $form->levels,
+                $form->mode
+            );
+        });
     }
 
     /**

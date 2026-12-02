@@ -4,7 +4,6 @@ namespace backend\controllers\report\query;
 
 use backend\forms\report\ForeignEventReportForm;
 use backend\helpers\DebugReportHelper;
-use backend\invokables\CsvLoader;
 use backend\services\report\ReportFacade;
 use backend\services\report\ReportForeignEventService;
 use common\components\traits\AccessControl;
@@ -49,11 +48,21 @@ class ForeignEventReportController extends Controller
         ]);
     }
 
+    /**
+     * Обратная совместимость: старые страницы результатов постят на download-debug-csv.
+     * Формат файла можно переопределить параметром format (csv|xlsx).
+     */
     public function actionDownloadDebugCsv()
     {
+        return $this->actionDownloadDebugXlsx();
+    }
+
+    public function actionDownloadDebugXlsx()
+    {
         if (Yii::$app->request->isPost) {
-            $csvHeader = DebugReportHelper::getEventReportHeaders();
-            $loader = new CsvLoader($csvHeader, Yii::$app->request->post()['debugData']);
+            $headers = DebugReportHelper::getEventReportHeaders();
+            $format = (string)Yii::$app->request->post('format', DebugReportHelper::FORMAT_XLSX);
+            $loader = DebugReportHelper::createDebugLoader($format, $headers, Yii::$app->request->post()['debugData']);
             $loader();
         }
         else {

@@ -2,12 +2,33 @@
 
 namespace backend\helpers;
 
+use backend\invokables\CsvLoader;
+use backend\invokables\XlsxLoader;
 use frontend\models\work\dictionaries\PersonInterface;
 use frontend\models\work\educational\training_group\TrainingGroupParticipantWork;
 use Yii;
 
 class DebugReportHelper
 {
+    const FORMAT_CSV = 'csv';
+    const FORMAT_XLSX = 'xlsx';
+
+    /**
+     * Создает загрузчик подробного отчета в выбранном формате.
+     * При неизвестном формате используется xlsx.
+     *
+     * @param string $format csv|xlsx
+     * @param string[] $headers заголовки столбцов
+     * @param string $data json-строка с матрицей строк
+     * @return CsvLoader|XlsxLoader
+     */
+    public static function createDebugLoader(string $format, array $headers, string $data)
+    {
+        return $format === self::FORMAT_CSV
+            ? new CsvLoader($headers, $data)
+            : new XlsxLoader($headers, $data);
+    }
+
     /**
      * Форматирует справочную информацию об участнике в CSV-строку
      *
@@ -197,6 +218,7 @@ class DebugReportHelper
     {
         return [
             'Группа',
+            'Образовательная программа',
             'Кол-во занятий выбранного педагога',
             'Кол-во занятий всех педагогов',
             'Кол-во учеников',
@@ -208,6 +230,7 @@ class DebugReportHelper
     {
         return [
             'Группа',
+            'Образовательная программа',
             'Объем программы (ак. ч.)',
             'Кол-во занятий в расписании',
             'Кол-во учеников',

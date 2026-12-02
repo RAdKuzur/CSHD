@@ -108,6 +108,7 @@ class DebugReportService
                 // Строго под getManHoursProgramReportHeaders()
                 $data[] = [
                     (string)$group->number,        // 'Группа'
+                    $group->getProgramName(),     // 'Образовательная программа'
                     (string)$capacity,            // 'Объем программы (ак. ч.)'
                     (string)$lessonsScheduleCount,// 'Кол-во занятий в расписании'
                     (string)$studentsCount,       // 'Кол-во учеников'
@@ -145,6 +146,7 @@ class DebugReportService
                 // Строго под старые заголовки
                 $data[] = [
                     (string)$group->number,
+                    $group->getProgramName(),
                     (string)(!empty($teacherIds) ? $teacherThemesCount : $allLessonsCount),
                     (string)$allLessonsCount,
                     (string)$studentsCount,

@@ -50,7 +50,14 @@ $this->title = 'Результат отчета по мероприятиям';
 </table>
 
 
-<?php $form1 = ActiveForm::begin(['method' => 'post', 'action' => ['download-debug-csv']]); ?>
+<?php $form1 = ActiveForm::begin(['method' => 'post', 'action' => ['download-debug-xlsx']]); ?>
     <input type="hidden" name="debugData" value="<?= htmlspecialchars(json_encode($eventResult['debugData'], JSON_UNESCAPED_UNICODE)) ?>">
-<?= Html::submitButton('Скачать подробный отчет учету достижений в мероприятиях', ['class' => 'btn btn-link']) ?>
+    <div class="d-flex align-items-center mb-3">
+        <label for="format-events" class="form-label mb-0 me-2">Формат файла:</label>
+        <select name="format" id="format-events" class="form-select me-3" style="width: 130px;">
+            <option value="xlsx" selected>xlsx</option>
+            <option value="csv">csv</option>
+        </select>
+        <?= Html::submitButton('Скачать подробный отчет учету достижений в мероприятиях', ['class' => 'btn btn-link']) ?>
+    </div>
 <?php ActiveForm::end(); ?>

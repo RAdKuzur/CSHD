@@ -260,6 +260,7 @@ class RulesConfig
         'gen_report_query' => [
             \backend\controllers\report\query\ForeignEventReportController::class => [
                 'foreign-event',
+                'download-debug-xlsx',
                 'download-debug-csv'
             ]
         ],
@@ -267,6 +268,7 @@ class RulesConfig
         'gen_report_forms' => [
             \backend\controllers\report\query\ManHoursReportController::class => [
                 'man-hours',
+                'download-debug-xlsx',
                 'download-debug-csv'
             ]
         ],

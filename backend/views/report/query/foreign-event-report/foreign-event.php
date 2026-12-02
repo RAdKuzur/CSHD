@@ -146,7 +146,7 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <div class="col-xs-8 block-report" id="mode">
         <?php
-        $arr = [ReportFacade::MODE_PURE => 'Только отчетные данные', ReportFacade::MODE_DEBUG => 'Отчетные данные и детализация в csv-файле'];
+        $arr = [ReportFacade::MODE_PURE => 'Только отчетные данные', ReportFacade::MODE_DEBUG => 'Отчетные данные и детализация в файле (xlsx/csv)'];
         echo $form->field($model, 'mode')->radioList($arr, [
             'item' => function($index, $label, $name, $checked, $value)
             {

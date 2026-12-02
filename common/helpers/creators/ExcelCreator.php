@@ -37,6 +37,31 @@ class ExcelCreator
     }
 
     /**
+     * Формирует xlsx-файл из матрицы строковых данных
+     * (заголовки выделены жирным, ширина колонок подбирается автоматически)
+     *
+     * @param string[][] $data
+     * @param string[] $headers
+     * @return Spreadsheet
+     * @throws Exception
+     */
+    public static function createXlsxFile(array $data, array $headers) : Spreadsheet
+    {
+        $file = self::createCsvFile($data, $headers);
+        $worksheet = $file->getActiveSheet();
+
+        $lastColumnIndex = count($headers);
+        $lastColumn = Coordinate::stringFromColumnIndex($lastColumnIndex);
+        $worksheet->getStyle('A1:' . $lastColumn . '1')->getFont()->setBold(true);
+
+        for ($i = 1; $i <= $lastColumnIndex; $i++) {
+            $worksheet->getColumnDimension(Coordinate::stringFromColumnIndex($i))->setAutoSize(true);
+        }
+
+        return $file;
+    }
+
+    /**
      * Создаёт книгу Excel с несколькими листами.
      * 
      * @param array $sheetsData Массив вида: [ 'Название листа' => [ ['Заголовок1','Заголовок2'], [данные строки1], ... ] ]

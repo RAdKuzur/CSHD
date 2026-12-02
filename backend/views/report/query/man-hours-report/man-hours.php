@@ -5,6 +5,7 @@ use backend\services\report\ReportFacade;
 use common\helpers\DateFormatter;
 use frontend\models\work\general\PeopleStampWork;
 use frontend\models\work\general\PeopleWork;
+use kartik\select2\Select2;
 use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use yii\widgets\ActiveForm;
@@ -273,17 +274,20 @@ $this->params['breadcrumbs'][] = $this->title;
     <div class="panel-body" style="padding: 0; margin: 0"></div>
 
     <div class="col-xs-8 block-report" id="teachers" style="display: none">
-        <?= $form->field($model, 'teacher')->dropDownList(
-                ArrayHelper::map($model->teachers, 'id', function (PeopleStampWork $people) {
+        <?= $form->field($model, 'teacher')->widget(Select2::classname(), [
+                'data' => ArrayHelper::map($model->teachers, 'id', function (PeopleStampWork $people) {
                     return $people->getFullFio();
                 }),
-                ['prompt' => 'Все педагоги']
-        )->label('<b>Педагог</b>');
+                'options' => ['prompt' => 'Все педагоги'],
+                'pluginOptions' => [
+                    'allowClear' => true
+                ],
+        ])->label('<b>Педагог</b>');
         ?>
     </div>
     <div class="col-xs-8 block-report" id="mode">
         <?php
-        $arr = [ReportFacade::MODE_PURE => 'Только отчетные данные', ReportFacade::MODE_DEBUG => 'Отчетные данные и детализация в csv-файле'];
+        $arr = [ReportFacade::MODE_PURE => 'Только отчетные данные', ReportFacade::MODE_DEBUG => 'Отчетные данные и детализация в файле (xlsx/csv)'];
         echo $form->field($model, 'mode')->radioList($arr, [
                 'item' => function($index, $label, $name, $checked, $value)
                 {

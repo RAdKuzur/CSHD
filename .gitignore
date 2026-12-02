@@ -38,6 +38,11 @@ phpunit.phar
 # vagrant runtime
 /.vagrant
 
+# graphify: регенерируемые кэши и машинно-специфичные файлы
+/graphify-out/cache/
+/graphify-out/.graphify_root
+/graphify-out/.graphify_python
+
 # ignore generated files
 /frontend/web/index.php
 /frontend/web/index-test.php

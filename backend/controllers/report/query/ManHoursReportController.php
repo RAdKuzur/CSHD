@@ -4,7 +4,6 @@ namespace backend\controllers\report\query;
 
 use backend\forms\report\ManHoursReportForm;
 use backend\helpers\DebugReportHelper;
-use backend\invokables\CsvLoader;
 use backend\services\report\mock\ReportManHoursMockService;
 use backend\services\report\ReportFacade;
 use backend\services\report\ReportManHoursService;
@@ -52,20 +51,30 @@ class ManHoursReportController extends Controller
         ]);
     }
 
+    /**
+     * Обратная совместимость: старые страницы результатов постят на download-debug-csv.
+     * Формат файла можно переопределить параметром format (csv|xlsx).
+     */
     public function actionDownloadDebugCsv(string $type)
+    {
+        return $this->actionDownloadDebugXlsx($type);
+    }
+
+    public function actionDownloadDebugXlsx(string $type)
     {
         if (Yii::$app->request->isPost) {
             switch ($type) {
                 case ManHoursReportForm::MAN_HOURS_PROGRAM:
-                    $csvHeader = DebugReportHelper::getManHoursProgramReportHeaders();
+                    $headers = DebugReportHelper::getManHoursProgramReportHeaders();
                     break;
                 case ManHoursReportForm::MAN_HOURS_REPORT:
-                    $csvHeader = DebugReportHelper::getManHoursReportHeaders();
+                    $headers = DebugReportHelper::getManHoursReportHeaders();
                     break;
                 default:
-                    $csvHeader = DebugReportHelper::getParticipantsReportHeaders();
+                    $headers = DebugReportHelper::getParticipantsReportHeaders();
             }
-            $loader = new CsvLoader($csvHeader, Yii::$app->request->post()['debugData']);
+            $format = (string)Yii::$app->request->post('format', DebugReportHelper::FORMAT_XLSX);
+            $loader = DebugReportHelper::createDebugLoader($format, $headers, Yii::$app->request->post()['debugData']);
             $loader();
         }
         else {

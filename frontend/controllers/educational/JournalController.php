@@ -124,9 +124,14 @@ class JournalController extends Controller
             return $this->redirect(['view', 'id' => $id]);
         }
 
+        $isFullEditAccess =
+            Yii::$app->rubac->checkPermission(Yii::$app->rubac->authId(), 'edit_branch_groups') ||
+            Yii::$app->rubac->checkPermission(Yii::$app->rubac->authId(), 'edit_all_groups');
+
         return $this->render('update', [
             'model' => $form,
             'permissionsLessons' => $allowedLessonsId,
+            'isFullEditAccess' => $isFullEditAccess,
         ]);
     }
 

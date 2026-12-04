@@ -12,6 +12,7 @@ use yii\widgets\ActiveForm;
 /* @var $model JournalForm */
 /* @var $buttonsAct */
 /* @var $permissionsLessons */
+/* @var $isFullEditAccess bool */
 
 $this->title = 'Редактирование журнала ' . $model->getTrainingGroupNumber();
 $this->params['breadcrumbs'][] = ['label' => 'Учебные группы', 'url' => [Yii::$app->frontUrls::TRAINING_GROUP_INDEX]];
@@ -99,19 +100,21 @@ $this->registerJsFile('@web/js/journal.js', ['position' => $this::POS_HEAD]);
         <div class="flexx space">
             <div class="flexx">
                 <?= Html::submitButton('Сохранить', ['class' => 'btn btn-primary']) ?>
-                <button type="button" class="btn btn-warning" id="hidden-edit-btn" onclick="enableEditMode()" style="margin-left: 10px;">
-                    Включить режим редактирования
-                </button>
+                <?php if ($isFullEditAccess): ?>
+                    <button type="button" class="btn btn-warning" id="hidden-edit-btn" onclick="enableEditMode()" style="margin-left: 10px;">
+                        Включить режим редактирования
+                    </button>
 
-                <script>
-                    // Активация по сочетанию клавиш Ctrl+Shift+E
-                    document.addEventListener('keydown', function(e) {
-                        if (e.ctrlKey && e.shiftKey && e.key === 'E') {
-                            e.preventDefault();
-                            enableEditMode();
-                        }
-                    });
-                </script>
+                    <script>
+                        // Активация по сочетанию клавиш Ctrl+Shift+E
+                        document.addEventListener('keydown', function(e) {
+                            if (e.ctrlKey && e.shiftKey && e.key === 'E') {
+                                e.preventDefault();
+                                enableEditMode();
+                            }
+                        });
+                    </script>
+                <?php endif; ?>
             </div>
         </div>
     </div>

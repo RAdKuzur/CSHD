@@ -1,3 +1,9 @@
+@media (max-width: 1400px) {
+    .substrate .flexx {
+        flex-wrap: wrap;
+    }
+}
+
 @media (max-width: 770px) {
     .prev-accordion {
         display: none;
@@ -42,12 +48,11 @@
 
     .button-group {
         flex-direction: column;
-        display: flex;
+        align-items: stretch;
     }
 
     .button-group a {
         white-space: nowrap;
-        margin: 0.5em;
         font-size: 90%;
     }
 

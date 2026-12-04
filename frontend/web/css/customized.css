@@ -329,6 +329,10 @@ a:hover {
 
 .button-group {
     margin: 1.5em 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 2px;
 }
 
 .button-group a {
@@ -339,8 +343,14 @@ a:hover {
     font-size: 1rem;
 }
 
-.button-group a:nth-child(2n) {
-    margin: 0 2px;
+.header-buttons {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5em 1em;
+}
+
+.header-buttons .button-group {
+    margin: 0;
 }
 
 .filter-toggle {

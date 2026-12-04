@@ -71,7 +71,7 @@ $this->params['breadcrumbs'][] = $this->title;
                             </td>
                             <td>
                                 <?= $form->field($lessonTheme, "teacher_id[$index]")->widget(Select2::classname(), [
-                                    'data' => ArrayHelper::map($model->availableTeachers,'id','fullFio'),
+                                    'data' => ArrayHelper::map($model->availableTeachers,'id','fioPosition'),
                                     'size' => Select2::LARGE,
                                     'options' => [
                                         'value' => $lessonTheme->teacherWork->people_id

@@ -32,36 +32,30 @@ $this->params['breadcrumbs'][] = 'Группа '.$this->title;
         </div>
 
         <div class="flexx space">
-            <div class="flexx">
+            <div class="flexx header-buttons">
                 <?= $buttonsAct; ?>
-                <div style="margin: 1.1em 1em">
-                    <?= HtmlBuilder::createDualityButton(
-                        ['Создать журнал', 'Открыть журнал'],
-                        [Url::to(['generate-journal', 'id' => $model->id]), Url::to(['educational/journal/view', 'id' => $model->id])],
-                        [['btn', 'btn-success'], ['btn', 'btn-primary']],
-                        $journalState == JournalService::JOURNAL_EMPTY
-                    ); ?>
-                </div>
-                <div style="margin: 1.1em 1em 1.1em 0">
-                    <?= HtmlBuilder::createDualityButton(
-                        ['Архивировать', 'Разархивировать'],
-                        [Url::to(['archive-group', 'id' => $model->id]), Url::to(['unarchive-group', 'id' => $model->id])],
-                        [['btn', 'btn-success'], ['btn', 'btn-primary']],
-                        !$model->trainingGroup->isArchive()
-                    ); ?>
-                </div>
+                <?= HtmlBuilder::createDualityButton(
+                    ['Создать журнал', 'Открыть журнал'],
+                    [Url::to(['generate-journal', 'id' => $model->id]), Url::to(['educational/journal/view', 'id' => $model->id])],
+                    [['btn', 'btn-success'], ['btn', 'btn-primary']],
+                    $journalState == JournalService::JOURNAL_EMPTY
+                ); ?>
+                <?= HtmlBuilder::createDualityButton(
+                    ['Архивировать', 'Разархивировать'],
+                    [Url::to(['archive-group', 'id' => $model->id]), Url::to(['unarchive-group', 'id' => $model->id])],
+                    [['btn', 'btn-success'], ['btn', 'btn-primary']],
+                    !$model->trainingGroup->isArchive()
+                ); ?>
                 <?php if (
                         Yii::$app->rubac->checkPermission(Yii::$app->rubac->authId(), 'edit_branch_groups') ||
                         Yii::$app->rubac->checkPermission(Yii::$app->rubac->authId(), 'edit_all_groups')
                 ): ?>
-                    <div style="margin: 1.1em 1em 1.1em 0">
-                        <?= HtmlBuilder::createDualityButton(
-                            ['Допустить к защите', 'Не допускать к защите'],
-                            [Url::to(['pitch-confirm-group', 'id' => $model->id]), Url::to(['pitch-decline-group', 'id' => $model->id])],
-                            [['btn', 'btn-success'], ['btn', 'btn-primary']],
-                            !$model->trainingGroup->isPitchConfirm()
-                        ); ?>
-                    </div>
+                    <?= HtmlBuilder::createDualityButton(
+                        ['Допустить к защите', 'Не допускать к защите'],
+                        [Url::to(['pitch-confirm-group', 'id' => $model->id]), Url::to(['pitch-decline-group', 'id' => $model->id])],
+                        [['btn', 'btn-success'], ['btn', 'btn-primary']],
+                        !$model->trainingGroup->isPitchConfirm()
+                    ); ?>
                 <?php endif; ?>
             </div>
         </div>

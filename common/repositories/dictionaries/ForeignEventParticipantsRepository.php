@@ -20,7 +20,7 @@ class ForeignEventParticipantsRepository
 
     private $provider;
 
-    public function __construct(ParticipantProviderInterface $provider = null)
+    public function __construct(?ParticipantProviderInterface $provider = null)
     {
         if (!$provider) {
             $provider = Yii::createObject(ParticipantProvider::class);

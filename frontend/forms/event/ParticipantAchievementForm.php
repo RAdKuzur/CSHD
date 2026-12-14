@@ -22,7 +22,7 @@ class ParticipantAchievementForm extends Model
 
     public function __construct(
         $achievementId,
-        ParticipantAchievementRepository $repository = null,
+        ?ParticipantAchievementRepository $repository = null,
         $config = []
     )
     {

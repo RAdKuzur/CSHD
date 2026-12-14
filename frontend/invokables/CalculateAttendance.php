@@ -15,7 +15,7 @@ class CalculateAttendance
 
     public function __construct(
         array $visits,
-        TrainingGroupLessonRepository $lessonRepository = null
+        ?TrainingGroupLessonRepository $lessonRepository = null
     )
     {
         if (is_null($lessonRepository)) {

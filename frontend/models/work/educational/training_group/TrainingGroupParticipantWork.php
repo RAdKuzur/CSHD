@@ -200,7 +200,7 @@ class TrainingGroupParticipantWork extends TrainingGroupParticipant
         switch ($this->status) {
             case NomenclatureDictionary::ORDER_INIT:
                 return is_null($type) ? 'Не зачислен' : Yii::$app->studyStatus->get(StudyStatusDictionary::INACTIVE);
-            case NomenclatureDictionary::ORDER_ENROLL;
+            case NomenclatureDictionary::ORDER_ENROLL:
                 if (is_null($linkIn)) {
                     return  is_null($type) ? 'Состоит в группе' . ' ' . $this->trainingGroupWork->number : Yii::$app->studyStatus->get(StudyStatusDictionary::ACTIVE);
                 }

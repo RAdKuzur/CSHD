@@ -27,8 +27,8 @@ class ThematicPlanForm extends Model
 
     public function __construct(
         int $groupId,
-        LessonThemeRepository $lessonThemeRepository = null,
-        PeopleRepository $peopleRepository = null,
+        ?LessonThemeRepository $lessonThemeRepository = null,
+        ?PeopleRepository $peopleRepository = null,
         $config = []
     )
     {

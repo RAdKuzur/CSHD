@@ -38,8 +38,8 @@ class PitchGroupForm extends Model
 
     public function __construct(
         $id = -1,
-        TrainingGroupRepository $groupRepository = null,
-        GroupProjectThemesRepository $groupProjectRepository = null,
+        ?TrainingGroupRepository $groupRepository = null,
+        ?GroupProjectThemesRepository $groupProjectRepository = null,
         $config = []
     )
     {

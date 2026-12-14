@@ -33,7 +33,7 @@ class ErrorsWork extends Errors
         string $tableName,
         int $rowId,
         int $state,
-        int $branch = null,
+        ?int $branch = null,
         string $createDatetime = '',
         int $wasAmnesty = 0
     ): ErrorsWork

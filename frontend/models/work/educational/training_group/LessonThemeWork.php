@@ -18,7 +18,7 @@ class LessonThemeWork extends LessonTheme
     public static function fill(
         int $trainingGroupLessonId,
         int $thematicPlanId,
-        int $teacherId = null
+        ?int $teacherId = null
     )
     {
         $entity = new static();

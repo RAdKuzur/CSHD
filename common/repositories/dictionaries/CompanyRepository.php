@@ -19,7 +19,7 @@ class CompanyRepository
      * @param int|null $peopleId если передан параметр, то возвращает текущую организацию человека @see PeopleWork
      * @return array
      */
-    public function getList(int $peopleId = null): array
+    public function getList(?int $peopleId = null): array
     {
         $query = CompanyWork::find();
         if ($peopleId) {

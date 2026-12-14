@@ -121,7 +121,7 @@ class HtmlBuilder
      * @param bool $checked
      * @return string
      */
-    public static function createToggle(string $offSwitchText, string $onSwitchText, string $idElement, string $nameInput = null, bool $checked = false)
+    public static function createToggle(string $offSwitchText, string $onSwitchText, string $idElement, ?string $nameInput = null, bool $checked = false)
     {
         return '<div class="toggle-wrapper form-group '.$nameInput.'">
                     <span class="toggle-icon off">'.$offSwitchText.'</span>
@@ -329,7 +329,7 @@ public static function filterButton($resetUrl)
                     break;
                 case self::DROPDOWN_FIELD_TYPE:
                     $options['prompt'] = $field['prompt'];
-                    $options['options'] = $field['options'];
+                    $options['options'] = $field['options'] ?? [];
                     $result .= $form->field($searchModel, $attribute)->dropDownList($field['data'], $options)->label(false);
                     break;
                 default:

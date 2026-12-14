@@ -26,7 +26,7 @@ class TrainingGroupRepository
     public function __construct(
         OrderTrainingGroupParticipantRepository $orderTrainingGroupParticipantRepository,
         TrainingGroupParticipantRepository $trainingGroupParticipantRepository,
-        TrainingGroupProviderInterface $provider = null
+        ?TrainingGroupProviderInterface $provider = null
     )
     {
         if (!$provider) {
@@ -239,7 +239,7 @@ class TrainingGroupRepository
 //        return TrainingGroupWork::find()->where(['like', 'number', $number.'%', false])->andWhere(['!=', 'id', $id])->all();
 //    }
 
-    public function getSameGroupsByPrefix(string $prefix, int $excludeId = null)
+    public function getSameGroupsByPrefix(string $prefix, ?int $excludeId = null)
     {
         $query = TrainingGroupWork::find()->where(['like', 'number', $prefix . '%', false]);
         if ($excludeId !== null) {

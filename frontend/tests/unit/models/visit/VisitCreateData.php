@@ -5,11 +5,13 @@ namespace frontend\tests\unit\models\visit;
 
 
 use common\components\dictionaries\base\BranchDictionary;
+use common\repositories\educational\GroupProjectThemesRepository;
 use common\repositories\educational\TrainingGroupLessonRepository;
 use common\repositories\educational\TrainingGroupParticipantRepository;
 use common\repositories\general\UserRepository;
 use common\repositories\providers\group_lesson\TrainingGroupLessonMockProvider;
 use common\repositories\providers\group_participant\TrainingGroupParticipantMockProvider;
+use common\repositories\providers\group_project_themes\GroupProjectThemesMockProvider;
 use common\repositories\providers\user\UserMockProvider;
 use frontend\models\work\educational\journal\ParticipantLessons;
 use frontend\models\work\educational\journal\VisitLesson;
@@ -117,6 +119,11 @@ class VisitCreateData
             ['provider' => Yii::createObject(TrainingGroupParticipantMockProvider::class)]
         );
 
+        $repositoryGroupProjectThemes = Yii::createObject(
+            GroupProjectThemesRepository::class,
+            ['provider' => Yii::createObject(GroupProjectThemesMockProvider::class)]
+        );
+
         $this->baseParticipantLessons = [
             new ParticipantLessons(
                 0,
@@ -130,7 +137,8 @@ class VisitCreateData
                 null,
                 null,
                 null,
-                $repositoryParticipant
+                $repositoryParticipant,
+                $repositoryGroupProjectThemes
             ),
             new ParticipantLessons(
                 1,
@@ -144,7 +152,8 @@ class VisitCreateData
                 null,
                 null,
                 null,
-                $repositoryParticipant
+                $repositoryParticipant,
+                $repositoryGroupProjectThemes
             ),
             new ParticipantLessons(
                 2,
@@ -158,7 +167,8 @@ class VisitCreateData
                 null,
                 null,
                 null,
-                $repositoryParticipant
+                $repositoryParticipant,
+                $repositoryGroupProjectThemes
             )
         ];
     }
@@ -175,6 +185,11 @@ class VisitCreateData
             ['provider' => Yii::createObject(TrainingGroupParticipantMockProvider::class)]
         );
 
+        $repositoryGroupProjectThemes = Yii::createObject(
+            GroupProjectThemesRepository::class,
+            ['provider' => Yii::createObject(GroupProjectThemesMockProvider::class)]
+        );
+
         $this->advancedParticipantLessons = [
             new ParticipantLessons(
                 0,
@@ -188,7 +203,8 @@ class VisitCreateData
                 null,
                 null,
                 null,
-                $repositoryParticipant
+                $repositoryParticipant,
+                $repositoryGroupProjectThemes
             ),
             new ParticipantLessons(
                 1,
@@ -202,7 +218,8 @@ class VisitCreateData
                 null,
                 null,
                 null,
-                $repositoryParticipant
+                $repositoryParticipant,
+                $repositoryGroupProjectThemes
             ),
             new ParticipantLessons(
                 2,
@@ -216,7 +233,8 @@ class VisitCreateData
                 null,
                 null,
                 null,
-                $repositoryParticipant
+                $repositoryParticipant,
+                $repositoryGroupProjectThemes
             )
         ];
     }

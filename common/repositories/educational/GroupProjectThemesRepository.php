@@ -14,7 +14,7 @@ class GroupProjectThemesRepository
 
     private $provider;
 
-    public function __construct(GroupProjectThemesProviderInterface $provider = null)
+    public function __construct(?GroupProjectThemesProviderInterface $provider = null)
     {
         if (!$provider) {
             $provider = Yii::createObject(GroupProjectThemesProvider::class);

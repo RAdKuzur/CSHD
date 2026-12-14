@@ -161,13 +161,13 @@ class TeacherReportFormService
                         $column . $startIndex,
                         $group['group']['dataHours'][$indexMonth]['hours'] ?? 0
                     );
-                    $column++;
+                    $column = str_increment($column);
 
                     $inputData->getActiveSheet()->setCellValue(
                         $column . $startIndex,
                         $group['group']['dataHours'][$indexMonth]['count'] ?? 0
                     );
-                    $column++;
+                    $column = str_increment($column);
 
                     //$totalHours += $group['group']['dataHours'][$indexMonth]['hours'];
 
@@ -200,7 +200,8 @@ class TeacherReportFormService
         $column = 'B';
         foreach (self::MONTH as $month) {
             $firstCell = $column . $index;
-            $secondCell = ++$column . $index;
+            $column = str_increment($column);
+            $secondCell = $column . $index;
             $inputData->getActiveSheet()->mergeCells($firstCell . ':' . $secondCell);
             $inputData->getActiveSheet()->setCellValue($firstCell, $month . ' ' . $year);
             $inputData->getActiveSheet()->getStyle($firstCell)->applyFromArray([
@@ -217,7 +218,7 @@ class TeacherReportFormService
                     ],
                 ],
             ]);
-            $column++;
+            $column = str_increment($column);
         }
 
         $inputData->getActiveSheet()->setCellValue('Z' . $index, 'ИТОГО');
@@ -270,7 +271,7 @@ class TeacherReportFormService
                     ],
                 ],
             ]);
-            $column++;
+            $column = str_increment($column);
 
             $inputData->getActiveSheet()->setCellValue($column . $index, 'Кол-во чел.');
             $inputData->getActiveSheet()->getStyle($column . $index)->applyFromArray([
@@ -287,7 +288,7 @@ class TeacherReportFormService
                     ],
                 ],
             ]);
-            $column++;
+            $column = str_increment($column);
         }
 
         $inputData->getActiveSheet()->setCellValue('Z' . $index, 'ИТОГО');
@@ -323,14 +324,14 @@ class TeacherReportFormService
                 $dataMonth[$indexMonth]['hours']
             );
             $inputData->getActiveSheet()->getStyle($column . $startIndex)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-            $column++;
+            $column = str_increment($column);
 
             $inputData->getActiveSheet()->setCellValue(
                 $column . $startIndex,
                 $dataMonth[$indexMonth]['count']
             );
             $inputData->getActiveSheet()->getStyle($column . $startIndex)->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
-            $column++;
+            $column = str_increment($column);
         }
 
         $inputData->getActiveSheet()->setCellValue(

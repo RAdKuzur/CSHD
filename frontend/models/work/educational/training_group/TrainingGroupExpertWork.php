@@ -22,7 +22,7 @@ class TrainingGroupExpertWork extends TrainingGroupExpert
         return $this->expert_type == self::TYPE_EXTERNAL ? "Внешний" : "Внутренний";
     }
 
-    public static function fill(int $groupId, int $expertId, int $expertType, int $id = null)
+    public static function fill(int $groupId, int $expertId, int $expertType, ?int $id = null)
     {
         $entity = new static();
         $entity->id = $id;

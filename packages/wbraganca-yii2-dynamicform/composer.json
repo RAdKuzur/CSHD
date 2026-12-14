@@ -1,0 +1,37 @@
+{
+    "name": "wbraganca/yii2-dynamicform",
+    "description": "It is widget to yii2 framework to clone form elements in a nested manner, maintaining accessibility.",
+    "keywords": [
+        "wbraganca",
+        "yii2",
+        "extension",
+        "widget",
+        "yii2-dynamicform",
+        "copy DOM element",
+        "yii2 dynamic form"
+    ],
+    "type": "yii2-extension",
+    "license": "BSD-3-Clause",
+    "support": {
+        "issues": "https://github.com/wbraganca/yii2-dynamicform/issues",
+        "wiki": "https://github.com/wbraganca/yii2-dynamicform/wiki/",
+        "source": "https://github.com/wbraganca/yii2-dynamicform"
+    },
+    "authors": [
+        {
+            "name": "Wanderson Bragança",
+            "email": "wanderson.wbc@gmail.com",
+            "homepage": "http://wbraganca.com"
+        }
+    ],
+    "require": {
+        "yiisoft/yii2": "~2.0.55",
+        "symfony/css-selector": "^7.4",
+        "symfony/dom-crawler": "^7.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "wbraganca\\dynamicform\\": "src"
+        }
+    }
+}

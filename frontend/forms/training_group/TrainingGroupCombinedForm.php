@@ -96,15 +96,15 @@ class TrainingGroupCombinedForm extends Model
 
     public function __construct(
         $id = -1,
-        TrainingGroupRepository $groupRepository = null,
-        TrainingProgramRepository $programRepository = null,
-        OrderTrainingRepository $orderRepository = null,
-        TeacherGroupRepository $teacherRepository = null,
-        TrainingGroupParticipantRepository $participantRepository = null,
-        TrainingGroupLessonRepository $lessonRepository = null,
-        GroupProjectThemesRepository $groupProjectRepository = null,
-        TrainingGroupExpertRepository $groupExpertRepository = null,
-        VisitRepository $visitRepository = null,
+        ?TrainingGroupRepository $groupRepository = null,
+        ?TrainingProgramRepository $programRepository = null,
+        ?OrderTrainingRepository $orderRepository = null,
+        ?TeacherGroupRepository $teacherRepository = null,
+        ?TrainingGroupParticipantRepository $participantRepository = null,
+        ?TrainingGroupLessonRepository $lessonRepository = null,
+        ?GroupProjectThemesRepository $groupProjectRepository = null,
+        ?TrainingGroupExpertRepository $groupExpertRepository = null,
+        ?VisitRepository $visitRepository = null,
         $config = []
     )
     {

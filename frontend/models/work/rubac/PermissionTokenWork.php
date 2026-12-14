@@ -16,7 +16,7 @@ class PermissionTokenWork extends PermissionToken
         int $permissionId,
         string $startTime,
         string $endTime,
-        int $branch = null
+        ?int $branch = null
     )
     {
         $entity = new static();

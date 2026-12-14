@@ -47,7 +47,7 @@ class Error extends BaseObject
         int $type,
         callable $makeFunction,
         callable $fixFunction,
-        callable $changeStateFunction = null
+        ?callable $changeStateFunction = null
     )
     {
         if (!in_array($type, self::TYPES)) {

@@ -13,7 +13,7 @@ class TeacherGroupRepository
     private $provider;
 
     public function __construct(
-        TeacherGroupProviderInterface $provider = null
+        ?TeacherGroupProviderInterface $provider = null
     )
     {
         if (!$provider) {

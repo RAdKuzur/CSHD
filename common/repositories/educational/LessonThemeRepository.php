@@ -13,7 +13,7 @@ class LessonThemeRepository
     private $provider;
 
     public function __construct(
-        LessonThemeProviderInterface $provider = null
+        ?LessonThemeProviderInterface $provider = null
     )
     {
         if (!$provider) {

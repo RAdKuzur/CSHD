@@ -16,7 +16,7 @@ class TrainingGroupLessonRepository
     private $provider;
 
     public function __construct(
-        TrainingGroupLessonProviderInterface $provider = null
+        ?TrainingGroupLessonProviderInterface $provider = null
     )
     {
         if (!$provider) {

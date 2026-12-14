@@ -39,7 +39,6 @@ $tempArchive = $session->get("archiveIn");
                         ['attribute' => 'bringName', 'encodeLabel' => false],
                         ['attribute' => 'creatorName', 'encodeLabel' => false],
                         ['attribute' => 'state', 'encodeLabel' => false],
-                        'format' => 'raw'
                     ];
 
                     echo ExportMenu::widget([

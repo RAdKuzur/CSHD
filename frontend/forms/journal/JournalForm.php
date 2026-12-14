@@ -50,7 +50,7 @@ class JournalForm extends Model
     }
 
     public function __construct(
-        int $groupId = null,
+        ?int $groupId = null,
         $config = []
     )
     {
@@ -194,7 +194,7 @@ class JournalForm extends Model
      * @param int|null $formatter
      * @return string
      */
-    public function getPrettyParticipant(ForeignEventParticipantsWork $participant, int $formatter = null)
+    public function getPrettyParticipant(ForeignEventParticipantsWork $participant, ?int $formatter = null)
     {
         if ($formatter == StringFormatter::FORMAT_LINK) {
             $partContent = StringFormatter::stringAsLink($participant->getFIO(PersonInterface::FIO_SURNAME_INITIALS),

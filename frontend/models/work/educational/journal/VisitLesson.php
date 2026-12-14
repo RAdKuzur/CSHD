@@ -23,7 +23,7 @@ class VisitLesson extends Model
     public function __construct(
         int $lessonId,
         int $status,
-        TrainingGroupLessonWork $lesson = null,
+        ?TrainingGroupLessonWork $lesson = null,
         $config = []
     )
     {

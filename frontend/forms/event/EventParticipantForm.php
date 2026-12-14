@@ -31,8 +31,8 @@ class EventParticipantForm extends Model
 
     public function __construct(
         $actParticipantId,
-        ActParticipantRepository $actParticipantRepository = null,
-        SquadParticipantRepository $squadParticipantRepository = null,
+        ?ActParticipantRepository $actParticipantRepository = null,
+        ?SquadParticipantRepository $squadParticipantRepository = null,
         $config = []
     )
     {

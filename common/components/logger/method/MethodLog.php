@@ -32,7 +32,7 @@ class MethodLog extends BaseLog implements LogInterface
         string $controllerName,
         string $actionName,
         int $callType,
-        LogRepository $repository = null
+        ?LogRepository $repository = null
     )
     {
         parent::__construct(

@@ -13,7 +13,7 @@ trait ErrorTrait
     private ErrorsRepository $errorsTraitRepository;
 
     public function init(
-        ErrorsRepository $errorsTraitRepository = null
+        ?ErrorsRepository $errorsTraitRepository = null
     )
     {
         if (!$errorsTraitRepository) {

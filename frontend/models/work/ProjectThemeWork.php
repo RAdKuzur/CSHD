@@ -7,7 +7,7 @@ use Yii;
 
 class ProjectThemeWork extends ProjectTheme
 {
-    public static function fill(string $name, int $projectType, string $description, int $id = null)
+    public static function fill(string $name, int $projectType, string $description, ?int $id = null)
     {
         $entity = new static();
         $entity->id = $id;

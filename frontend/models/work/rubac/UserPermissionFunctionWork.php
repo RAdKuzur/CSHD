@@ -9,7 +9,7 @@ class UserPermissionFunctionWork extends UserPermissionFunction
     public static function fill(
         int $userId,
         int $functionId,
-        int $branch = null
+        ?int $branch = null
     )
     {
         $entity = new static();

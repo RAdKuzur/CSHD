@@ -18,6 +18,6 @@ class FileDownloadYandexDisk extends AbstractFileDownload
     {
         $res = YandexDiskContext::GetFileFromDisk(self::ADDITIONAL_PATH.$this->filepath);
         $this->file = $res;
-        $this->success = true;
+        $this->success = isset($res['href']);
     }
 }

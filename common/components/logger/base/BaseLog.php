@@ -22,7 +22,7 @@ class BaseLog implements LogInterface
         int $type,
         ?int $userId,
         string $text,
-        LogRepository $repository = null
+        ?LogRepository $repository = null
     )
     {
         $this->datetime = $datetime;

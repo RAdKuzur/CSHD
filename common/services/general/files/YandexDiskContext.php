@@ -2,67 +2,109 @@
 
 namespace common\services\general\files;
 
-use Arhitector\Yandex\Disk;
+use RuntimeException;
 use Yii;
-use yii\base\Component;
 use yii\httpclient\Client;
-use yii\web\Response;
+use yii\httpclient\Response;
 
 class YandexDiskContext
 {
     public const BASE_FOLDER = 'DSSD';
+    private const API_URL = 'https://cloud-api.yandex.net/v1/disk/';
+
     static public function CheckSameFile($filepath)
     {
-        $disk = new Disk(Yii::$app->params['yandexApiKey']);
+        $response = self::apiRequest('GET', 'resources', $filepath);
 
-        $resource = $disk->getResource('disk:/'.$filepath);
+        if ((int)$response->statusCode === 404) {
+            return false;
+        }
 
-        return $resource->has();
+        self::ensureSuccess($response);
+        return true;
     }
 
     static public function GetFileFromDisk($filepath)
     {
-        $disk = new Disk(Yii::$app->params['yandexApiKey']);
-
-        $resource = $disk->getResource($filepath);
-
-        return $resource;
-
+        return self::info($filepath);
     }
 
-    static public function UploadFileOnDisk($disk_filepath, $local_filepath,  $overwrite = false)
+    static public function UploadFileOnDisk($disk_filepath, $local_filepath, $overwrite = false)
     {
-        $disk = new Disk(Yii::$app->params['yandexApiKey']);
+        $response = self::apiRequest('GET', 'resources/upload', $disk_filepath, [
+            'overwrite' => $overwrite ? 'true' : 'false',
+        ]);
+        self::ensureSuccess($response);
 
-        $resource = $disk->getResource($disk_filepath);
+        if (!isset($response->data['href'])) {
+            throw new RuntimeException('Яндекс.Диск не вернул ссылку для загрузки файла');
+        }
 
-        $resource->upload($local_filepath, $overwrite);
+        $stream = fopen($local_filepath, 'rb');
+        if ($stream === false) {
+            throw new RuntimeException("Не удалось открыть файл {$local_filepath} для загрузки");
+        }
+
+        try {
+            $uploadResponse = (new Client())->createRequest()
+                ->setMethod('PUT')
+                ->setUrl($response->data['href'])
+                ->setHeaders([
+                    'Authorization' => 'OAuth ' . Yii::$app->params['yandexApiKey'],
+                    'Content-Type' => 'application/octet-stream',
+                ])
+                ->addOptions([
+                    CURLOPT_UPLOAD => true,
+                    CURLOPT_INFILE => $stream,
+                    CURLOPT_INFILESIZE => filesize($local_filepath),
+                ])
+                ->send();
+        } finally {
+            fclose($stream);
+        }
+
+        self::ensureSuccess($uploadResponse);
+        return true;
     }
 
     static public function DeleteFileFromDisk($filepath)
     {
-        $disk = new Disk(Yii::$app->params['yandexApiKey']);
-
-        $resource = $disk->getResource($filepath);
-
-        return $resource->delete();
+        $response = self::apiRequest('DELETE', 'resources', $filepath);
+        self::ensureSuccess($response);
+        return true;
     }
+
     static public function info($path)
     {
-        $accessToken = Yii::$app->params['yandexApiKey'];
-        $client = new Client();
-        $response = $client->createRequest()
-            ->setMethod('GET')
-            ->setUrl('https://cloud-api.yandex.net/v1/disk/resources/download')
-            ->setHeaders([
-               'Authorization' => 'OAuth ' . $accessToken
-            ])
-            ->setData([
-               'path' => $path
-            ])->send();
+        $response = self::apiRequest('GET', 'resources/download', $path);
+        self::ensureSuccess($response);
+        return $response->data;
+    }
 
-        $fileInfo = $response->data;
-        return $fileInfo;
+    private static function apiRequest($method, $endpoint, $path, array $params = []): Response
+    {
+        return (new Client())->createRequest()
+            ->setMethod($method)
+            ->setUrl(array_merge([
+                self::API_URL . $endpoint,
+                'path' => self::normalizePath($path),
+            ], $params))
+            ->setHeaders([
+                'Authorization' => 'OAuth ' . Yii::$app->params['yandexApiKey'],
+            ])
+            ->send();
+    }
+
+    private static function normalizePath($path): string
+    {
+        return str_starts_with($path, 'disk:/') ? $path : 'disk:/' . ltrim($path, '/');
+    }
+
+    private static function ensureSuccess(Response $response): void
+    {
+        if (!$response->isOk) {
+            throw new RuntimeException("Ошибка API Яндекс.Диска: {$response->statusCode} {$response->content}");
+        }
     }
     static public function download($url, $filename)
     {
@@ -77,8 +119,6 @@ class YandexDiskContext
             echo 'Ошибка curl: ' . curl_error($ch);
             exit;
         }
-
-        curl_close($ch);
 
 // Заголовки для отдачи файла
         header('Content-Description: File Transfer');
@@ -106,8 +146,6 @@ class YandexDiskContext
         ]);
 
         $data = curl_exec($ch);
-        curl_close($ch);
-
         return $data;
     }
 }

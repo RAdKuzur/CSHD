@@ -20,7 +20,7 @@ class PeopleRepository
     private $provider;
 
     public function __construct(
-        PeopleProviderInterface $provider = null
+        ?PeopleProviderInterface $provider = null
     )
     {
         if (!$provider) {

@@ -32,8 +32,8 @@ class CertificateForm extends Model
     public ?array $participants;
 
     public function __construct(
-        ActiveQuery $groupQuery = null,
-        ActiveQuery $participantQuery = null,
+        ?ActiveQuery $groupQuery = null,
+        ?ActiveQuery $participantQuery = null,
         int $id = -1,
         $config = [])
     {

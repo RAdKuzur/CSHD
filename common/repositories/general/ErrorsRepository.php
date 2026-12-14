@@ -50,7 +50,7 @@ class ErrorsRepository
             ->all();
     }
 
-    public function getErrorsByTableRowsBranchTypes(string $tableName, array $rowIds, int $branch = null, array $types = [Error::TYPE_BASE, Error::TYPE_CRITICAL])
+    public function getErrorsByTableRowsBranchTypes(string $tableName, array $rowIds, ?int $branch = null, array $types = [Error::TYPE_BASE, Error::TYPE_CRITICAL])
     {
         $query = ErrorsWork::find()
             ->where(['table_name' => $tableName])

@@ -16,7 +16,7 @@ class VisitRepository
     public $provider;
 
     public function __construct(
-        VisitProviderInterface $provider = null
+        ?VisitProviderInterface $provider = null
     )
     {
         if (!$provider) {

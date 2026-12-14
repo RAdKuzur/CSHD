@@ -52,7 +52,7 @@ class ResponsibilityForm extends Model
         ];
     }
 
-    public static function fillFromModels(LocalResponsibilityWork $responsibility, LegacyResponsibleWork $legacy = null)
+    public static function fillFromModels(LocalResponsibilityWork $responsibility, ?LegacyResponsibleWork $legacy = null)
     {
         $entity = new static();
         $entity->responsibilityType = $responsibility->responsibility_type;

@@ -333,7 +333,7 @@ class ExcelCreator
                 }
                 $inputData->getSheet($currentSheet)->setCellValue("$visitIndex". $currentVisitIndex, DateFormatter::format($lesson->lesson_date, DateFormatter::Ymd_dash, DateFormatter::dm_dot));
                 $inputData->getSheet($localSheet)->setCellValue("$visitIndex" . ($currentVisitIndex + ($counter % self::PARTICIPANT_LIMIT) + 2), ExcelCreator::findStatus($visit->id, $lesson->id));
-                $visitIndex++;
+                $visitIndex = str_increment($visitIndex);
             }
             for($sheet = 0; $sheet < $amountSheets['lessonList']; $sheet++){
                 $visitIndex = self::START_INDEX;
@@ -352,7 +352,7 @@ class ExcelCreator
                                     \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING2
                                 );
 
-                            $visitIndex++;
+                            $visitIndex = str_increment($visitIndex);
                         }
                         else {
                             $inputData->getSheet($currentSheet + $sheet)->getStyle("$visitIndex". 30)->applyFromArray($styleArray);
@@ -362,7 +362,7 @@ class ExcelCreator
                                     DateFormatter::format($lesson->lesson_date, DateFormatter::Ymd_dash, DateFormatter::dm_dot),
                                     \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_STRING2
                                 );
-                            $visitIndex++;
+                            $visitIndex = str_increment($visitIndex);
                         }
                     }
                     $iterator++;
@@ -428,12 +428,18 @@ class ExcelCreator
         $orderDeduct = array_unique($orderDeduct);
         foreach ($orderEnroll as $orders) {
             foreach ($orders as $order) {
-                $enroll = $enroll . DocumentOrderWork::find()->where(['id' => $order])->one()['order_number'] . '/' .DocumentOrderWork::find()->where(['id' => $order])->one()['order_copy_id'] . ' ';
+                $orderModel = DocumentOrderWork::find()->where(['id' => $order])->one();
+                if ($orderModel !== null) {
+                    $enroll = $enroll . $orderModel['order_number'] . '/' . $orderModel['order_copy_id'] . ' ';
+                }
             }
         }
         foreach ($orderDeduct as $orders) {
             foreach ($orders as $order) {
-                $deduct = $deduct . DocumentOrderWork::find()->where(['id' => $order])->one()['order_number'] . '/' .DocumentOrderWork::find()->where(['id' => $order])->one()['order_copy_id'] . ' ';
+                $orderModel = DocumentOrderWork::find()->where(['id' => $order])->one();
+                if ($orderModel !== null) {
+                    $deduct = $deduct . $orderModel['order_number'] . '/' . $orderModel['order_copy_id'] . ' ';
+                }
             }
         }
         for ($i = 0; $i < $amountLists['common']; $i++){

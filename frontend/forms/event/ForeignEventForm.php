@@ -97,11 +97,11 @@ class ForeignEventForm extends Model
 
     public function __construct(
         $foreignEventId,
-        ActParticipantRepository $actParticipantRepository = null,
-        ParticipantAchievementRepository $achievementRepository = null,
-        OrderEventRepository $orderEventRepository = null,
-        ForeignEventRepository $foreignEventRepository = null,
-        SquadParticipantRepository $squadParticipantRepository = null,
+        ?ActParticipantRepository $actParticipantRepository = null,
+        ?ParticipantAchievementRepository $achievementRepository = null,
+        ?OrderEventRepository $orderEventRepository = null,
+        ?ForeignEventRepository $foreignEventRepository = null,
+        ?SquadParticipantRepository $squadParticipantRepository = null,
         $config = [])
     {
         parent::__construct($config);

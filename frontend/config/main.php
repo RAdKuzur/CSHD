@@ -23,17 +23,13 @@ return [
     ],
     'components' => [
         'mailer' => [
-            'class' => 'yii\swiftmailer\Mailer',
+            'class' => \yii\symfonymailer\Mailer::class,
             'viewPath' => '@app/mail',
+            'useFileTransport' => !isset($params['mailerDsn']),
+            'enableMailerLogging' => true,
             'transport' => [
-                'class' => 'Swift_SmtpTransport',
-                'host' => 'smtp.yandex.ru',
-                'username' => 'noreply@schooltech.ru',
-                'password' => 'eailucglljqyjuxv',
-                'port' => 465,
-                'encryption' => 'ssl',
+                'dsn' => $params['mailerDsn'] ?? 'null://null',
             ],
-            'useFileTransport' => false,
         ],
         'request' => [
             'enableCookieValidation' => true,

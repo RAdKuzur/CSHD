@@ -23,7 +23,7 @@ class CertificateWizard
         CertificateWork $certificate,
         TrainingGroupParticipantWork $participant,
         int $destination,
-        string $path = null
+        ?string $path = null
     )
     {
         if ($certificate->isIntermediate()) {
@@ -181,9 +181,7 @@ class CertificateWizard
             return self::logAndFail($certificate, "Некорректный email адрес: {$email}");
         }
 
-        $swiftMailer = Yii::$app->mailer->getSwiftMailer();
-        $logger = new \Swift_Plugins_Loggers_ArrayLogger();
-        $swiftMailer->registerPlugin(new \Swift_Plugins_LoggerPlugin($logger));
+        Yii::$app->mailer->enableMailerLogging = true;
 
         try {
             $message = Yii::$app->mailer->compose()
@@ -198,13 +196,13 @@ class CertificateWizard
                 ->attach($filePath);
 
             if (!$message->send()) {
-                return self::logAndFail($certificate, "Не удалось отправить письмо на {$email}. SwiftMailer лог:\n" . $logger->dump());
+                return self::logAndFail($certificate, "Не удалось отправить письмо на {$email}. Подробности в логе Symfony Mailer.");
             }
 
             $certificate->recordEvent(new CertificateSetStatusEvent($certificate->id, CertificateWork::STATUS_SEND), CertificateWork::class);
 
-        } catch (\Swift_RfcComplianceException | \Exception $e) {
-            return self::logAndFail($certificate, "Ошибка при отправке на {$email}: {$e->getMessage()}\nSwiftMailer лог:\n" . $logger->dump());
+        } catch (\Throwable $e) {
+            return self::logAndFail($certificate, "Ошибка при отправке на {$email}: {$e->getMessage()}");
         }
 
         $certificate->releaseEvents();

@@ -24,8 +24,8 @@ class TrainingGroupParticipantRepository
     private $provider;
     private OrderTrainingGroupParticipantRepository $orderTrainingGroupParticipantRepository;
     public function __construct(
-        TrainingGroupParticipantProviderInterface $provider = null,
-        OrderTrainingGroupParticipantRepository $orderTrainingGroupParticipantRepository = null
+        ?TrainingGroupParticipantProviderInterface $provider = null,
+        ?OrderTrainingGroupParticipantRepository $orderTrainingGroupParticipantRepository = null
     )
     {
         if (!$provider) {

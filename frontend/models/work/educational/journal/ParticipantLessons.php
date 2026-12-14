@@ -32,11 +32,11 @@ class ParticipantLessons extends Model
     public function __construct(
         int $trainingGroupParticipantId,
         array $lessonIds,
-        int $groupProjectThemeId = null,
-        int $points = null,
-        int $successFinishing = null,
-        TrainingGroupParticipantRepository $repository = null,
-        GroupProjectThemesRepository $groupProjectThemesRepository = null,
+        ?int $groupProjectThemeId = null,
+        ?int $points = null,
+        ?int $successFinishing = null,
+        ?TrainingGroupParticipantRepository $repository = null,
+        ?GroupProjectThemesRepository $groupProjectThemesRepository = null,
         $config = []
     )
     {

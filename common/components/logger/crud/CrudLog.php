@@ -17,7 +17,7 @@ class CrudLog extends BaseLog implements LogInterface
         ?int $userId,
         string $text,
         string $query,
-        LogRepository $repository = null
+        ?LogRepository $repository = null
     )
     {
         parent::__construct(

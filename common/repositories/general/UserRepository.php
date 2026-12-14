@@ -14,7 +14,7 @@ class UserRepository
 
     private $provider;
 
-    public function __construct(UserProviderInterface $provider = null)
+    public function __construct(?UserProviderInterface $provider = null)
     {
         if (!$provider) {
             $provider = Yii::createObject(UserProvider::class);

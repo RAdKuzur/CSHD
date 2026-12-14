@@ -37,7 +37,6 @@ $this->params['breadcrumbs'][] = $this->title;
                             return Yii::$app->companyType->get($model->company_type);
                         }],
                         ['attribute' => 'contractorString', 'encodeLabel' => false],
-                        'format' => 'raw'
                     ];
 
                     echo ExportMenu::widget([

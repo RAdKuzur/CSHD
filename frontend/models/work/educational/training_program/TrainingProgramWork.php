@@ -276,7 +276,7 @@ class TrainingProgramWork extends TrainingProgram implements FileInterface
         return $this->ped_council_number;
     }
 
-    public function getAuthorString(int $formatter = null)
+    public function getAuthorString(?int $formatter = null)
     {
         $authors = $this->repository->getAuthors($this->id);
         $result = '';

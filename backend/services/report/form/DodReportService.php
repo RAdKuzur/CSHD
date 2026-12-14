@@ -288,7 +288,7 @@ class DodReportService
      * @param int $focus
      * @return array
      */
-    public function calculateParticipantsSection4(array $groupQuery, int $focus = -1, string $endDate = null) : array
+    public function calculateParticipantsSection4(array $groupQuery, int $focus = -1, ?string $endDate = null) : array
     {
         $focusArr = [$focus];
         if ($focus == -1) {
@@ -409,7 +409,7 @@ class DodReportService
      * @param array $groups
      * @return array
      */
-    private function createParticipantQueryByAges(array $groups, string $endDate = null) : array
+    private function createParticipantQueryByAges(array $groups, ?string $endDate = null) : array
     {
         $query = $this->participantBuilder->query();
         $query = $this->participantBuilder->joinWith($query, 'participantWork');

@@ -15,7 +15,7 @@ class GroupProjectThemesMockProvider implements GroupProjectThemesProviderInterf
 
     public function get($id)
     {
-        return $this->data[$id] ?? null;
+        return $id === null ? null : ($this->data[$id] ?? null);
     }
 
     public function getProjectThemesFromGroup($groupId)

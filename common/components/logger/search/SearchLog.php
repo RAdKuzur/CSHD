@@ -28,9 +28,9 @@ class SearchLog implements SearchLogInterface
     private LogRepository $repository;
 
     public function __construct(
-        MethodSearchData $methodData = null,
-        CrudSearchData $crudData = null,
-        LogRepository $repository = null
+        ?MethodSearchData $methodData = null,
+        ?CrudSearchData $crudData = null,
+        ?LogRepository $repository = null
     )
     {
         if (is_null($methodData)) {

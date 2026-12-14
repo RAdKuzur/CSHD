@@ -35,7 +35,6 @@ $this->params['breadcrumbs'][] = $this->title;
                         ['attribute' => 'patronymic', 'encodeLabel' => false],
                         ['attribute' => 'positionsWork', 'encodeLabel' => false],
                         ['attribute' => 'companyName', 'encodeLabel' => false],
-                        'format' => 'raw'
                     ];
 
                     echo ExportMenu::widget([
@@ -70,7 +69,7 @@ $this->params['breadcrumbs'][] = $this->title;
             }],
             /*['attribute' => 'positionsWork', 'label' => 'Должность', 'format' => 'raw'],*/ // вот это работает, но нужно подшаманить с фильтрами
             ['attribute' => 'companyName', 'label' => 'Организация', 'value' => function (PeopleWork $model){
-                return $model->company->name;
+                return $model->company->name ?? '';
             }],
 
             ['class' => VerticalActionColumn::class],

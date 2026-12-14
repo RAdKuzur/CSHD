@@ -30,7 +30,6 @@ $this->params['breadcrumbs'][] = $this->title;
 
                     $gridColumns = [
                         ['attribute' => 'name', 'encodeLabel' => false],
-                        'format' => 'raw'
                     ];
 
                     echo ExportMenu::widget([

@@ -264,7 +264,7 @@ class TrainingGroupWork extends TrainingGroup implements FileInterface
      * @param int|null $formatter
      * @return string
      */
-    public function getTeachersList(int $formatter = null)
+    public function getTeachersList(?int $formatter = null)
     {
         $newTeachers = [];
         foreach ($this->teachersWork as $teacher) {

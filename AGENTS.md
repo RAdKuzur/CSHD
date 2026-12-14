@@ -1,6 +1,6 @@
 # AGENTS.md — CSHD
 
-Система учёта образовательной и мероприятийной деятельности на **Yii 2 Advanced Project Template** (PHP >= 7.4, Yii ~2.0.45). Веб-приложение для управления учебными группами, мероприятиями, документооборотом, сертификатами и отчётностью. `README.md` — стандартный шаблонный readme Yii, реальная структура описана ниже.
+Система учёта образовательной и мероприятийной деятельности на **Yii 2 Advanced Project Template** (PHP ~8.5.0, Yii ~2.0.55). Веб-приложение для управления учебными группами, мероприятиями, документооборотом, сертификатами и отчётностью. `README.md` — стандартный шаблонный readme Yii, реальная структура описана ниже.
 
 ## Структура (три приложения + общий слой)
 
@@ -59,20 +59,24 @@ Controller (frontend|backend)
 php yii migrate                 # применить миграции
 php yii migrate/create <name>   # новая миграция
 
-# Тесты (Codeception 4; корневой codeception.yml включает common, frontend, backend)
-vendor/bin/codecept run unit          # из корня
-vendor/bin/codecept run functional    # из корня
+# Тесты (Codeception 5; корневой codeception.yml включает common, frontend, backend)
+vendor/bin/codecept run                     # все сьюты из корня
+vendor/bin/codecept run -c common unit      # unit common
+vendor/bin/codecept run -c frontend unit    # unit frontend
+vendor/bin/codecept run -c backend unit     # unit backend
+vendor/bin/codecept run -c frontend functional
+vendor/bin/codecept run -c backend functional
 
 # JS-сборка (React 18 + Webpack 5 + Babel → dist/main.js)
 npm install && npm run build
 ```
 
-Окружение инициализируется скриптом `init` (или `init.bat`) из `environments/dev|prod`. БД — MySQL 5.7, кеш/сессии — Redis (`RedisComponent`), очереди — RabbitMQ (см. `docker-compose.yml`; также есть `Vagrantfile` и `vagrant/`). Зависимости PHP — composer (`composer.json`, PHP >= 7.4).
+Окружение инициализируется скриптом `init` (или `init.bat`) из `environments/dev|prod`. БД — MySQL 5.7, кеш/сессии — Redis (`RedisComponent`), очереди — RabbitMQ (см. `docker-compose.yml`; также есть `Vagrantfile` и `vagrant/`). Зависимости PHP — composer (`composer.json`, PHP ~8.5.0).
 
 ## Тестирование
 
 - Codeception, сьюты `unit` и `functional` в `common/tests/`, `frontend/tests/`, `backend/tests/`; namespace'ы автолоада тестов прописаны в `composer.json` (`autoload-dev`)
-- Запуск — из корня через корневой `codeception.yml`, либо точечно: `vendor/bin/codecept run unit path/to/Test.php`
+- Запуск — из корня через корневой `codeception.yml`, либо точечно: `vendor/bin/codecept run -c frontend unit tests/unit/models/visit/VisitCreateTest.php`
 - Покрытие неравномерное: тесты есть в основном для моделей и билдеров отчётов; новые тесты добавлять по аналогии с соседними
 
 ## Стиль кода

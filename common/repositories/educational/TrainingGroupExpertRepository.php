@@ -14,7 +14,7 @@ class TrainingGroupExpertRepository
     private $provider;
 
     public function __construct(
-        TrainingGroupExpertProviderInterface $provider = null
+        ?TrainingGroupExpertProviderInterface $provider = null
     )
     {
         if (!$provider) {

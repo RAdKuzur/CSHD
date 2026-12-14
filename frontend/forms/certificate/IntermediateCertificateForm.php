@@ -37,8 +37,8 @@ class IntermediateCertificateForm extends Model
 
     public function __construct(
         int $groupId,
-        ActiveQuery $groupQuery = null,
-        ActiveQuery $participantQuery = null,
+        ?ActiveQuery $groupQuery = null,
+        ?ActiveQuery $participantQuery = null,
         $config = [])
     {
         parent::__construct($config);

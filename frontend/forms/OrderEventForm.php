@@ -117,8 +117,8 @@ class OrderEventForm extends Model {
         ]);
     }
     public static function fill(
-        OrderEventWork $modelOrderEvent = NULL,
-        ForeignEventWork $foreignEvent = NULL
+        ?OrderEventWork $modelOrderEvent = NULL,
+        ?ForeignEventWork $foreignEvent = NULL
     )
     {
         $entity = new static();
@@ -180,7 +180,7 @@ class OrderEventForm extends Model {
         */
         return $entity;
     }
-    public function fillExtraInfo(OrderEventGenerateWork $model = NULL){
+    public function fillExtraInfo(?OrderEventGenerateWork $model = NULL){
         $this->purpose = $model->purpose;
         $this->docEvent = $model->doc_event;
         $this->respPeopleInfo = (PeopleStampWork::findOne($model->resp_people_info_id))->people_id;

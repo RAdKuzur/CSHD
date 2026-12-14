@@ -19,10 +19,10 @@ class UserWork extends User implements IdentityInterface
         string $username,
         string $passwordHash,
         string $email,
-        string $patronymic = null,
-        string $authKey = null,
-        string $passwordResetToken = null,
-        int $aka = null
+        ?string $patronymic = null,
+        ?string $authKey = null,
+        ?string $passwordResetToken = null,
+        ?int $aka = null
     )
     {
         $entity = new static();

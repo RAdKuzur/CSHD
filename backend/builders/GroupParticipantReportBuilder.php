@@ -28,7 +28,7 @@ class GroupParticipantReportBuilder
         return $query->andWhere(['IN', 'foreign_event_participants.sex', $sex]);
     }
 
-    public function filterByAge(ActiveQuery $query, array $ages = [], string $endDate = null)
+    public function filterByAge(ActiveQuery $query, array $ages = [], ?string $endDate = null)
     {
         if (!empty($ages)) {
             $conditions = ['or'];

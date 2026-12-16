@@ -29,7 +29,7 @@ class Position extends \yii\db\ActiveRecord
     {
         return [
             [['name'], 'required'],
-            [['name'], 'string', 'max' => 128],
+            [['name'], 'string', 'max' => 512],
         ];
     }
 

@@ -49,11 +49,16 @@ class ActParticipantRepository
         return ActParticipantWork::find()->all();
     }
 
-    public function getByForeignEventIds(array $foreignEventIds, array $types = [ActParticipantWork::TYPE_TEAM, ActParticipantWork::TYPE_SOLO])
+    public function getByForeignEventIds(
+        array $foreignEventIds,
+        array $types = [ActParticipantWork::TYPE_TEAM, ActParticipantWork::TYPE_SOLO],
+        array $with = []
+    )
     {
         $query = ActParticipantWork::find()
             ->where(['IN', 'foreign_event_id', $foreignEventIds])
-            ->andWhere(['IN', 'type', $types]);
+            ->andWhere(['IN', 'type', $types])
+            ->with($with);
         LogFactory::createCrudLog(LogInterface::LVL_INFO, 'Выгрузка актов участия по заданному мероприятию', $query->createCommand()->getRawSql());
         return $query->all();
     }

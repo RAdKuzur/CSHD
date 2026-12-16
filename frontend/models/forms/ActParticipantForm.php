@@ -24,6 +24,16 @@ class ActParticipantForm extends \yii\base\Model
      * {@inheritdoc}
      */
     public $personalParticipants;
+    public static function normalizeNomination($nomination)
+    {
+        if ($nomination === null) {
+            return null;
+        }
+
+        $nomination = trim($nomination);
+        return $nomination === '' || strtoupper($nomination) === 'NULL' ? null : $nomination;
+    }
+
     public static function fill(
         $participant,
         $teacherId,

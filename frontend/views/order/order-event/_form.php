@@ -90,31 +90,22 @@ use yii\widgets\DetailView;
 
     //let nominations = [];
     //let team = [];
-    let team = <?php echo json_encode($teams); ?>;
-    let nominations = <?php echo json_encode($nominations); ?>;
-    window.onload = function(){
+    let team = <?= json_encode(array_values($teams ?? [])) ?>;
+    let nominations = <?= json_encode(array_values($nominations ?? [])) ?>;
+    document.addEventListener('DOMContentLoaded', function(){
         var actsDiv = document.getElementById('acts');
         var commandsDiv = document.getElementById('commands');
-        actsDiv.style.pointerEvents = 'none'; // Блокируем ввод
-        actsDiv.style.opacity = '0.5'; // Уменьшаем непрозрачность
-        commandsDiv.style.pointerEvents = 'auto'; // Разблокируем ввод
-        commandsDiv.style.opacity = '1'; // Восстанавливаем непрозрачность
-        if (nominations != null) {
-            nominations = Object.values(nominations);
-            FinishNom();
-        }
-        if (team != null) {
-            team = Object.values(team);
-            FinishTeam();
-        }
-        if (document.getElementById('documentorderwork-order_date').value === '')
-        {
-            document.getElementById('documentorderwork-supplement-foreign_event_goals_id').childNodes[0].childNodes[0].checked = true;
-            document.getElementById('documentorderwork-supplement-compliance_document').childNodes[0].childNodes[0].checked = true;
-        }
-        document.getElementsByClassName('form-group field-documentorderwork-foreign_event-is_minpros')[0].childNodes[4].style.color = 'white';
-        displayDetails();
-    }
+        actsDiv.style.pointerEvents = 'none';
+        actsDiv.style.opacity = '0.5';
+        commandsDiv.style.pointerEvents = 'auto';
+        commandsDiv.style.opacity = '1';
+        nominations = Object.values(nominations);
+        team = Object.values(team);
+        FinishNom();
+        FinishTeam();
+        document.querySelectorAll('input[name^="ActParticipantForm"][name$="[type]"]:checked')
+            .forEach(handleParticipationChange);
+    });
 
     function AddElem(list_row, list_item, arr, list_name)
     {
@@ -207,62 +198,33 @@ use yii\widgets\DetailView;
         FinishTeam();
     }
 
+    function FillOptions(selector, values)
+    {
+        document.querySelectorAll(selector).forEach(function (select) {
+            let value = select.value;
+            select.innerHTML = '';
+            select.appendChild(new Option('--', ''));
+
+            values.forEach(function (item) {
+                if (item !== null && item !== '') {
+                    select.appendChild(new Option(item, item));
+                }
+            });
+
+            if (values.includes(value)) {
+                select.value = value;
+            }
+        });
+    }
+
     function FinishNom()
     {
-        let elem = document.getElementsByClassName(listId);
-        for (let z = 0; z < elem.length; z++)
-        {
-            let value = null;
-            if(elem[z].options.selectedIndex !== 0){
-                value = elem[z].options[elem[z].selectedIndex].value;
-            }
-            while (elem[z].options.length) {
-                elem[z].options[0] = null;
-            }
-
-            elem[z].appendChild(new Option("--", 'NULL'));
-
-            for (let i = 0; i < nominations.length; i++)
-            {
-                var option = document.createElement('option');
-                option.value = nominations[i];
-                option.innerHTML = nominations[i];
-                elem[z].appendChild(option);
-            }
-
-            if (nominations.includes(value)){
-                elem[z].value = value;
-            }
-        }
+        FillOptions('.' + listId, nominations);
     }
 
     function FinishTeam()
     {
-        let elem = document.getElementsByClassName(listId2);
-
-        for (let z = 0; z < elem.length; z++)
-        {
-            let value = null;
-            if(elem[z].options.selectedIndex !== 0){
-                value = elem[z].options[elem[z].selectedIndex].value;
-            }
-            while (elem[z].options.length) {
-                elem[z].options[0] = null;
-            }
-
-            elem[z].appendChild(new Option("--", 'NULL'));
-
-            for (let i = 0; i < team.length; i++)
-            {
-                var option = document.createElement('option');
-                option.value = team[i];
-                option.innerHTML = team[i];
-                elem[z].appendChild(option);
-            }
-            if (team.includes(value)){
-                elem[z].value = value;
-            }
-        }
+        FillOptions('.' + listId2, team);
     }
 
     function NextStep()
@@ -698,21 +660,39 @@ use yii\widgets\DetailView;
                                     ?>
                                 </label>
                                 <div class="row">
-                                <div id = "form-<?=$i?>" hidden>
-                                    <div class=" personal-dropdown-list">
+                                <div id="form-<?=$i?>" class="act-participant-fields" hidden>
+                                    <div class="personal-dropdown-list">
                                         <?= Html::a(
                                             '<span class="glyphicon glyphicon-upload"></span> Загрузить участников из файла',
                                             ['load-participants-from-excel', 'id' => $id],
                                             ['class' => 'btn btn-success btn-xs', 'onclick' => 'saveDataBeforeRedirect(' . $id . '); return false;']
                                         ) ?>
-                                        <?php
-                                        $params = [
-                                            'id' => 'personalParticipantDropdown',
-                                            'class' => 'form-control pos personalDropDownList',
-                                            'prompt' => '---Выберите участника---',
-                                        ];
-                                        echo $form->field($modelAct, "[{$i}]personalParticipants[]")->dropDownList(ArrayHelper::map($participants,'id','fullFio'), $params)->label('ФИО участника');
-                                        ?>
+                                        <?= $form->field($modelAct, "[{$i}]personalParticipants")->widget(Select2::class, [
+                                            'size' => Select2::LARGE,
+                                            'options' => [
+                                                'prompt' => 'Выберите участника',
+                                                'multiple' => true,
+                                            ],
+                                            'pluginOptions' => [
+                                                'allowClear' => true,
+                                                'minimumInputLength' => 2,
+                                                'maximumSelectionLength' => 1,
+                                                'ajax' => [
+                                                    'url' => Url::to(['order/order-event/participants-list']),
+                                                    'dataType' => 'json',
+                                                    'data' => new \yii\web\JsExpression('function(params) {
+                                                        return { q: params.term, page: params.page || 1 };
+                                                    }'),
+                                                    'processResults' => new \yii\web\JsExpression('function(data, params) {
+                                                        params.page = params.page || 1;
+                                                        return {
+                                                            results: data.items,
+                                                            pagination: { more: (params.page * 30) < data.total_count }
+                                                        };
+                                                    }'),
+                                                ],
+                                            ],
+                                        ])->label('ФИО участника'); ?>
                                     </div>
 
                                     <div class=" team-dropdown-list">
@@ -843,7 +823,6 @@ use yii\widgets\DetailView;
     <div class="form-group">
         <?= Html::submitButton('Сохранить', [
             'class' => 'btn btn-primary',
-            'onclick' => 'prepareAndSubmit();' // Подготовка скрытых полей перед отправкой
         ]) ?>
         <?php ActiveForm::end(); ?>
     </div>
@@ -903,96 +882,28 @@ use yii\widgets\DetailView;
     });
 </script>
 <script>
-    function updateDivNames() {
-        const divs = document.querySelectorAll('div.act-team-participant');
-        divs.forEach((div, index) => {
-            div.id = `act-team-participant-${index + 1}`; // Уникальное имя с индексом
-        });
-        requestAnimationFrame(updateDivNames);
-    }
-    // Запускаем первую функцию вызова
-    requestAnimationFrame(updateDivNames);
-</script>
-<script>
-    function updateTeamDropdownList() {
-        var divs = document.querySelectorAll('div.team-dropdown-list');
-        divs.forEach((div, index) => {
-            div.id = `team-dropdown-list-${index + 1}`; // Уникальное имя с индексом
-        });
-        divs = document.querySelectorAll('div.personal-dropdown-list');
-        divs.forEach((div, index) => {
-            div.id = `personal-dropdown-list-${index + 1}`; // Уникальное имя с индексом
-        });
-        requestAnimationFrame(updateTeamDropdownList);
-    }
-    // Запускаем первую функцию вызова
-    requestAnimationFrame(updateTeamDropdownList);
-</script>
-<script>
-    function updateNominationDropdownList() {
-        const divs = document.querySelectorAll('div.nomination-dropdown-list');
-        divs.forEach((div, index) => {
-            div.id = `nomination-dropdown-list-${index + 1}`; // Уникальное имя с индексом
-        });
-        requestAnimationFrame(updateNominationDropdownList);
-    }
-    // Запускаем первую функцию вызова
-    requestAnimationFrame(updateNominationDropdownList);
-</script>
-<script>
-    function updateDivPersonalNames() {
-        const divs = document.querySelectorAll('div.act-personal-participant');
-        divs.forEach((div, index) => {
-            div.id = `act-personal-participant-${index + 1}`; // Уникальное имя с индексом
-        });
-        requestAnimationFrame(updateDivPersonalNames);
-    }
-    // Запускаем первую функцию вызова
-    requestAnimationFrame(updateDivPersonalNames);
-</script>
-<script>
     function handleParticipationChange(radio) {
-        const name = radio.name;
-        const index = name.match(/\[(\d+)\]/);
-        if (index) {
-            let extractedIndex = index[1];
-            extractedIndex++;
-            var teamDropdownList = document.getElementById(`team-dropdown-list-${extractedIndex}`);
-            var personalDropDownList = document.getElementById(`personal-dropdown-list-${extractedIndex}`);
-            var formList = document.getElementById(`form-${extractedIndex - 1}--0`);
-            if(formList != null) {
-                if (radio.value === '0') {
-                    teamDropdownList.hidden = true;
-                    personalDropDownList.hidden = false;
-                    formList.hidden = false;
-                } else if (radio.value === '1') {
-                    formList.hidden = false;
-                    teamDropdownList.hidden = false;
-                    personalDropDownList.hidden = true;
-                }
-            }
-            var firstList = document.getElementById(`form-${extractedIndex - 1}`);
-            if(firstList != null) {
-                if (radio.value === '0') {
-                    teamDropdownList.hidden = true;
-                    personalDropDownList.hidden = false;
-                    firstList.hidden = false;
-                } else if (radio.value === '1') {
-                    teamDropdownList.hidden = false;
-                    personalDropDownList.hidden = true;
-                    firstList.hidden = false;
-                }
-            }
+        if (!radio.checked) {
+            return;
         }
+
+        const item = radio.closest('.item-act');
+        const fields = item.querySelector('.act-participant-fields');
+        const teamDropdown = item.querySelector('.team-dropdown-list');
+        const personalDropdown = item.querySelector('.personal-dropdown-list');
+        const isPersonal = radio.value === '0';
+
+        fields.hidden = false;
+        teamDropdown.hidden = isPersonal;
+        personalDropdown.hidden = !isPersonal;
     }
+
     function updateOptions() {
-        setTimeout(() => {
+        setTimeout(function () {
             FinishNom();
             FinishTeam();
-        }, 1000); // Пауза 1 секунда (1000 миллисекунд)
+        }, 0);
     }
-    // Вызывает updateOptions каждые 2000 миллисекунд (2 секунды)
-   // setInterval(updateOptions, 2000);
 </script>
 
     <script>

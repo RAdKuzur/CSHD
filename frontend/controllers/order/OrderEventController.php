@@ -152,7 +152,7 @@ class OrderEventController extends DocumentController
             [new ActParticipantForm],
             [],
             [],
-            $this->foreignEventParticipantsRepository->getSortedList(),
+            [],
             $this->companyRepository->getList(),
             NULL,
             NULL
@@ -301,7 +301,7 @@ class OrderEventController extends DocumentController
                 [new ActParticipantForm],
                 $this->teamService->getNamesByForeignEventId($modelForeignEvent->id),
                 array_unique(ArrayHelper::getColumn($this->actParticipantRepository->getByForeignEventIds([$modelForeignEvent->id]), 'nomination')),
-                $this->foreignEventParticipantsRepository->getSortedList(ForeignEventParticipantsRepository::SORT_FIO),
+                [],
                 $this->companyRepository->getList(),
                 $this->actParticipantService->createActTable($modelForeignEvent->id),
                 $this->documentOrderService->getUploadedFilesTables($modelOrderEvent),
@@ -442,11 +442,11 @@ class OrderEventController extends DocumentController
     {
         /* @var $act ActParticipantWork */
         $act = [$this->actParticipantRepository->get($id)];
-        $foreignEventId = $act[0]->foreign_event_id;
-        $orderId = ($this->foreignEventRepository->get($foreignEventId))->order_participant_id;
-        if($act[0] == NULL){
+        if ($act[0] == NULL) {
             return $this->redirect(['index']);
         }
+        $foreignEventId = $act[0]->foreign_event_id;
+        $orderId = ($this->foreignEventRepository->get($foreignEventId))->order_participant_id;
         $this->actParticipantService->getPeopleStamp($act[0]);
         $data = $this->actParticipantFacade->prepareActFacade($act);
         $modelAct = $data['modelAct'];
@@ -456,27 +456,38 @@ class OrderEventController extends DocumentController
         $defaultTeam = $data['defaultTeam'];
         $tables = $data['tables'];
         $participants = $data['participants'];
-        $post = Yii::$app->request->post();
-        if($post != NULL){
-            $post = $post["ActParticipantForm"];
+        $post = Yii::$app->request->post('ActParticipantForm');
+        if (isset($post[0])) {
+            $actData = $post[0];
+            $type = (int)$actData['type'];
+            $teamNameId = NULL;
+            if ($type === ActParticipantWork::TYPE_TEAM && !empty($actData['team']) && $actData['team'] !== 'NULL') {
+                $teamNameId = $this->teamService->teamNameCreateEvent($foreignEventId, $actData['team']);
+            }
             $act[0]->fillUpdate(
-                $post[0]["firstTeacher"],
-                $post[0]["secondTeacher"],
-                $act[0]->team_name_id,
-                $act[0]->foreign_event_id,
-                $act[0]->focus,
-                $act[0]->type,
-                NULL,
-                $act[0]->nomination,
-                $act[0]->form
+                $actData['firstTeacher'] ?? NULL,
+                $actData['secondTeacher'] ?? NULL,
+                $teamNameId,
+                $foreignEventId,
+                $actData['focus'] !== '' ? $actData['focus'] : NULL,
+                $type,
+                $act[0]->allow_remote,
+                ActParticipantForm::normalizeNomination($actData['nomination'] ?? NULL),
+                $actData['form'] !== '' ? $actData['form'] : NULL
             );
             $this->actParticipantService->setPeopleStamp($act[0]);
             $this->actParticipantRepository->save($act[0]);
+            $this->actParticipantService->updateBranches($act[0]->id, $actData['branch'] ?? []);
             $this->actParticipantService->getFilesInstance($modelAct[0], 0);
             $act[0]->actFiles = $modelAct[0]->actFiles;
             $this->actParticipantService->saveFilesFromModel($act[0], 0);
+            $this->actParticipantService->updateSquadParticipant($act[0], $actData['participant'] ?? []);
+            $act[0]->checkModel(
+                ErrorAssociationHelper::getActParticipantErrorsList(),
+                ActParticipantWork::tableName(),
+                $act[0]->id
+            );
 
-            $this->actParticipantService->updateSquadParticipant($act[0], $post[0]["participant"]);
             return $this->redirect(['view', 'id' => $orderId]);
         }
         return $this->render('act-update', [
@@ -485,7 +496,7 @@ class OrderEventController extends DocumentController
             'people' => $people,
             'nominations' => $nominations,
             'teams' => $teams,
-            'defaultTeam' => $defaultTeam['name'],
+            'defaultTeam' => $defaultTeam ? $defaultTeam['name'] : NULL,
             'tables' => $tables,
             'participants' => $participants,
             'orderId' => $orderId,

@@ -89,17 +89,14 @@ class ActParticipantWork extends ActParticipant
 
     public function getTeachers()
     {
-        $firstTeacher = PeopleStampWork::findOne($this->teacher_id);
-        $secondTeacher = PeopleStampWork::findOne($this->teacher2_id);
-        return ($firstTeacher ? $firstTeacher->getFullFio() : '') . "\n" .
-            ($secondTeacher ? $secondTeacher->getFullFio() : '');
+        return ($this->teacherWork ? $this->teacherWork->getFullFio() : '') . "\n" .
+            ($this->teacher2Work ? $this->teacher2Work->getFullFio() : '');
     }
 
     public function getTeamName()
     {
         if ($this->team_name_id && $this->type == 1) {
-            $team = TeamNameWork::findOne($this->team_name_id);
-            return $team->name;
+            return $this->teamNameWork->name;
         }
         else {
             return "Участие в командах не предусмотрено";
@@ -128,11 +125,10 @@ class ActParticipantWork extends ActParticipant
     public function getParticipantString()
     {
         $participants = '';
-        $squadParticipants = SquadParticipantWork::findAll(['act_participant_id' => $this->id]);
-        foreach($squadParticipants as $squadParticipant){
-            $persons = ForeignEventParticipantsWork::findAll($squadParticipant["participant_id"]);
-            foreach($persons as $person){
-                $participants = $participants . $person->surname . ' ' . $person->firstname . ' ' . $person->patronymic ."\n" ;
+        foreach ($this->squadParticipantsWork as $squadParticipant) {
+            $person = $squadParticipant->participantWork;
+            if ($person) {
+                $participants .= $person->getFullFio() . "\n";
             }
         }
         return $participants;
@@ -180,10 +176,9 @@ class ActParticipantWork extends ActParticipant
     }
 
     public function getBranchName(){
-        $actsBranch = ActParticipantBranchWork::find()->where(['act_participant_id' => $this->id])->all();
         $fullBranch = '';
-        foreach($actsBranch as $actBranch){
-            $fullBranch = $fullBranch . ' ' . Yii::$app->branches->get($actBranch->branch);
+        foreach ($this->actParticipantBranchWork as $actBranch) {
+            $fullBranch .= ' ' . Yii::$app->branches->get($actBranch->branch);
         }
         return $fullBranch;
     }
@@ -243,6 +238,13 @@ class ActParticipantWork extends ActParticipant
         return 'Редактировать: ' . $this->team_name_id ?
             'Команда ' . $this->teamNameWork->name :
             $this->getParticipants()[0]->participantWork->getFIO(PersonInterface::FIO_FULL);
+    }
+
+    public function getBranchIds()
+    {
+        return array_map(static function (ActParticipantBranchWork $actBranch) {
+            return (int)$actBranch->branch;
+        }, $this->actParticipantBranchWork);
     }
 
     public function getBranches()

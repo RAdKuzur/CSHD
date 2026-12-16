@@ -38,6 +38,19 @@ class ActParticipantBranchRepository
         $command->delete(ActParticipantBranchWork::tableName(), ['act_participant_id' => $actParticipantId]);
         return $command->getRawSql();
     }
+    public function getByActId($actParticipantId)
+    {
+        return ActParticipantBranchWork::find()->where(['act_participant_id' => $actParticipantId])->all();
+    }
+
+    public function deleteByActAndBranch($actParticipantId, $branch)
+    {
+        return ActParticipantBranchWork::deleteAll([
+            'act_participant_id' => $actParticipantId,
+            'branch' => $branch,
+        ]);
+    }
+
     public function checkUnique($actParticipantId, $branch){
         return ActParticipantBranchWork::find()->where(['act_participant_id' => $actParticipantId])->andWhere(['branch' => $branch])->exists();
     }

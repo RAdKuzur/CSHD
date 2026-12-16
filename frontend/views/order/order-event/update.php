@@ -57,9 +57,9 @@ $this->registerJsFile('@web/js/activity-locker.js', ['depends' => [\yii\web\Jque
 </div>
 
 <script>
-    window.onload = function() {
+    document.addEventListener('DOMContentLoaded', function() {
         initObjectData(<?= $model->id ?>, '<?= DocumentOrder::tableName() ?>', 'index.php?r=order/order-event/view&id=<?= $model->id ?>');
-    }
+    });
 
     const intervalId = setInterval(() => {
         refreshLock();

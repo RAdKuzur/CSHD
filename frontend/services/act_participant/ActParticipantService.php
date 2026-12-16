@@ -111,7 +111,7 @@ class ActParticipantService
                     (!empty($act["firstTeacher"]) || !empty($act["secondTeacher"])) &&
                     $act["type"] !== null
                 ) {
-                    $act["nomination"] = $act["nomination"] ?? null;
+                    $act["nomination"] = ActParticipantForm::normalizeNomination($act["nomination"] ?? null);
                     $act["focus"] = $act["focus"] ?? null;
                     $act["form"] = $act["form"] ?? null;
 
@@ -179,6 +179,11 @@ class ActParticipantService
                             foreach($act["branch"] as $branch){
                                 $this->actParticipantBranchService->addActParticipantBranchEvent($modelAct->id, $branch);
                             }
+                            $modelAct->checkModel(
+                                ErrorAssociationHelper::getActParticipantErrorsList(),
+                                ActParticipantWork::tableName(),
+                                $modelAct->id
+                            );
                         }
                     }
                     
@@ -186,10 +191,24 @@ class ActParticipantService
                 }
             }
 
-            $this->checkAllActsOnErrors($foreignEventId);
-            
             return $created;
         }
+
+    public function updateBranches($actId, array $branches)
+    {
+        $branches = array_unique(array_map('intval', $branches));
+        $currentBranches = array_map('intval', ArrayHelper::getColumn(
+            $this->actParticipantBranchRepository->getByActId($actId),
+            'branch'
+        ));
+
+        foreach (array_diff($currentBranches, $branches) as $branch) {
+            $this->actParticipantBranchRepository->deleteByActAndBranch($actId, $branch);
+        }
+        foreach (array_diff($branches, $currentBranches) as $branch) {
+            $this->actParticipantBranchService->addActParticipantBranchEvent($actId, $branch);
+        }
+    }
 
     public function setPeopleStamp(ActParticipantWork $model)
     {
@@ -203,8 +222,8 @@ class ActParticipantService
 
     public function getPeopleStamp(ActParticipantWork $model)
     {
-        $model->teacher_id = $model->teacher->people_id;
-        $model->teacher2_id = $model->teacher2->people_id;
+        $model->teacher_id = $model->teacher ? $model->teacher->people_id : null;
+        $model->teacher2_id = $model->teacher2 ? $model->teacher2->people_id : null;
     }
 
     public function updateSquadParticipant(ActParticipantWork $model, $participant)
@@ -222,7 +241,7 @@ class ActParticipantService
                 $participants,
                 $act->teacher_id,
                 $act->teacher2_id,
-                NULL,
+                $act->getBranchIds(),
                 $act->focus,
                 $act->type,
                 $act->allow_remote,
@@ -247,7 +266,17 @@ class ActParticipantService
 
     public function createActTable($id)
     {
-        $model = $this->actParticipantRepository->getByForeignEventIds([$id]) ;
+        $model = $this->actParticipantRepository->getByForeignEventIds(
+            [$id],
+            [ActParticipantWork::TYPE_TEAM, ActParticipantWork::TYPE_SOLO],
+            [
+                'squadParticipantsWork.participantWork',
+                'teacherWork.peopleWork',
+                'teacher2Work.peopleWork',
+                'actParticipantBranchWork',
+                'teamNameWork',
+            ]
+        );
         return HtmlBuilder::createTableWithActionButtons(
             [
                 array_merge(['#'], ArrayHelper::getColumn($model, 'id')),

@@ -39,7 +39,7 @@ class ActParticipantFacade
     public function prepareActFacade($act){
         $modelAct = $this->actParticipantService->createForms($act);
         $people = $this->peopleRepository->getPeopleFromMainCompany();
-        $participants = $this->foreignEventParticipantsRepository->getAll();
+        $participants = $this->foreignEventParticipantsRepository->getParticipants($modelAct[0]->participant ?? []);
         $nominations = array_unique(ArrayHelper::getColumn($this->actParticipantRepository->getByForeignEventIds([$act[0]->foreign_event_id]), 'nomination'));
         $teams = $this->teamService->getNamesByForeignEventId($act[0]->foreign_event_id);
         $defaultTeam = $this->teamRepository->getById($act[0]->team_name_id);

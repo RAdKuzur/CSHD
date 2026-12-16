@@ -1,6 +1,8 @@
 <?php
 
+use frontend\assets\AppAsset;
 use frontend\models\work\dictionaries\ForeignEventParticipantsWork;
+use frontend\models\work\team\ActParticipantWork;
 use kartik\select2\Select2;
 use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
@@ -20,8 +22,10 @@ use yii\widgets\ActiveForm;
 /* @var $orderId */
 
 $this->title = 'Изменить акт об участии';
-$this->params['breadcrumbs'][] = ['label' => 'Приказ об участии', 'url' => ['view', 'id' => $orderId]];
+$orderUrl = ['view', 'id' => $orderId];
+$this->params['breadcrumbs'][] = ['label' => 'Приказ об участии', 'url' => $orderUrl];
 $this->params['breadcrumbs'][] = 'Редактирование';
+$this->registerCssFile('@web/css/act-editor.css', ['depends' => [AppAsset::class]]);
 
 $modelAct = $modelActs[0];
 $modelAct->team = $defaultTeam;
@@ -30,29 +34,53 @@ $nominationItems = array_filter($nominations, static function ($nomination) {
 });
 $nominationItems = array_combine($nominationItems, $nominationItems);
 $teamItems = array_combine($teams, $teams);
+$teacherItems = ArrayHelper::map($people, 'id', 'fullFio');
+$soloType = (string) ActParticipantWork::TYPE_SOLO;
+
+$this->registerJs(<<<JS
+    const typeGroup = document.querySelector('.act-editor__participation');
+    const teamField = document.getElementById('team-field');
+
+    function updateTeamVisibility() {
+        teamField.hidden = typeGroup.querySelector('input:checked')?.value === '$soloType';
+    }
+
+    typeGroup.addEventListener('change', updateTeamVisibility);
+    updateTeamVisibility();
+JS);
 ?>
 
-<div class="act-participant-update">
-    <h1><?= Html::encode($this->title) ?></h1>
+<div class="act-editor">
+    <header class="act-editor__header">
+        <h1><?= Html::encode($this->title) ?></h1>
+        <?= Html::a('К приказу', $orderUrl, ['class' => 'act-editor__back']) ?>
+    </header>
 
     <?php $form = ActiveForm::begin(['id' => 'dynamic-form']); ?>
-    <div class="bordered-div" id="acts">
-        <div class="panel-body">
-            <?= $form->field($modelAct, '[0]type')->radioList([
-                '0' => 'Личное участие',
-                '1' => 'Командное участие',
-            ], [
-                'itemOptions' => [
-                    'class' => 'radio-inline',
-                    'onchange' => 'toggleTeamField(this)',
-                ],
-            ])->label('Тип участия') ?>
+    <section class="act-editor__section" aria-labelledby="act-participants-heading">
+        <h2 id="act-participants-heading">Состав участников</h2>
+
+        <div class="act-editor__fields">
+            <?= $form->field($modelAct, '[0]type', ['options' => ['class' => 'form-group act-editor__full-width']])
+                ->radioList([
+                    ActParticipantWork::TYPE_SOLO => 'Личное участие',
+                    ActParticipantWork::TYPE_TEAM => 'Командное участие',
+                ], [
+                    'class' => 'act-editor__participation',
+                    'aria-labelledby' => 'act-participation-label',
+                ])->label('Тип участия', ['id' => 'act-participation-label']) ?>
+
+            <div class="act-editor__full-width" id="team-field"<?= (string) $modelAct->type === $soloType ? ' hidden' : '' ?>>
+                <?= $form->field($modelAct, '[0]team')->dropDownList($teamItems, [
+                    'class' => 'form-select',
+                    'prompt' => 'Выберите команду',
+                ])->label('Команда') ?>
+            </div>
 
             <?= $form->field($modelAct, '[0]participant')->widget(Select2::class, [
                 'data' => ArrayHelper::map($participants, 'id', static function (ForeignEventParticipantsWork $model) {
                     return $model->getFullFioWithBirthdate();
                 }),
-                'size' => Select2::LARGE,
                 'options' => [
                     'prompt' => 'Выберите участника',
                     'multiple' => true,
@@ -77,7 +105,6 @@ $teamItems = array_combine($teams, $teams);
 
             <?= $form->field($modelAct, '[0]branch')->widget(Select2::class, [
                 'data' => Yii::$app->branches->getList(),
-                'size' => Select2::LARGE,
                 'options' => [
                     'prompt' => 'Выберите отделы',
                     'multiple' => true,
@@ -86,61 +113,63 @@ $teamItems = array_combine($teams, $teams);
             ])->label('Отделы') ?>
 
             <?= $form->field($modelAct, '[0]firstTeacher')->widget(Select2::class, [
-                'data' => ArrayHelper::map($people, 'id', 'fullFio'),
-                'size' => Select2::LARGE,
-                'options' => ['prompt' => '---'],
+                'data' => $teacherItems,
+                'options' => ['prompt' => 'Выберите педагога'],
                 'pluginOptions' => ['allowClear' => true],
-            ])->label('ФИО первого педагога') ?>
+            ])->label('Первый педагог') ?>
 
             <?= $form->field($modelAct, '[0]secondTeacher')->widget(Select2::class, [
-                'data' => ArrayHelper::map($people, 'id', 'fullFio'),
-                'size' => Select2::LARGE,
-                'options' => ['prompt' => '---'],
+                'data' => $teacherItems,
+                'options' => ['prompt' => 'Выберите педагога'],
                 'pluginOptions' => ['allowClear' => true],
-            ])->label('ФИО второго педагога (при необходимости)') ?>
+            ])->label('Второй педагог (при необходимости)') ?>
+        </div>
+    </section>
 
+    <section class="act-editor__section" aria-labelledby="act-details-heading">
+        <h2 id="act-details-heading">Параметры участия</h2>
+
+        <div class="act-editor__fields">
             <?= $form->field($modelAct, '[0]focus')->dropDownList(Yii::$app->focus->getList(), [
-                'prompt' => '---',
+                'class' => 'form-select',
+                'prompt' => 'Выберите направленность',
             ])->label('Направленность') ?>
 
             <?= $form->field($modelAct, '[0]form')->dropDownList(Yii::$app->eventWay->getList(), [
-                'prompt' => '---',
+                'class' => 'form-select',
+                'prompt' => 'Выберите форму реализации',
             ])->label('Форма реализации') ?>
 
-            <?= $form->field($modelAct, '[0]nomination')->dropDownList($nominationItems, [
-                'prompt' => '--- Выберите номинацию ---',
-            ])->label('Номинация') ?>
-
-            <div id="team-field">
-                <?= $form->field($modelAct, '[0]team')->dropDownList($teamItems, [
-                    'prompt' => '--- Выберите команду ---',
-                ])->label('Команда') ?>
-            </div>
-
-            <?= $form->field($modelAct, '[0]actFiles')->fileInput()->label('Представленные материалы') ?>
-            <?= $tables ?>
+            <?= $form->field($modelAct, '[0]nomination', ['options' => ['class' => 'form-group act-editor__full-width']])
+                ->dropDownList($nominationItems, [
+                    'class' => 'form-select',
+                    'prompt' => 'Выберите номинацию',
+                ])->label('Номинация') ?>
         </div>
+    </section>
 
-        <?= Html::submitButton('Сохранить', ['class' => 'btn btn-success']) ?>
-        <?= Html::a('Удалить', ['act-delete', 'id' => $act->id], [
-            'class' => 'btn btn-danger',
+    <section class="act-editor__section" aria-labelledby="act-materials-heading">
+        <h2 id="act-materials-heading">Материалы</h2>
+
+        <div class="act-editor__materials">
+            <?= $form->field($modelAct, '[0]actFiles')->fileInput(['class' => 'form-control'])->label('Прикрепить файл') ?>
+            <?php if ($tables !== ''): ?>
+                <div class="act-editor__files">
+                    <?= $tables ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+
+    <footer class="act-editor__actions">
+        <?= Html::submitButton('Сохранить изменения', ['class' => 'btn act-editor__save']) ?>
+        <?= Html::a('Удалить акт', ['act-delete', 'id' => $act->id], [
+            'class' => 'btn act-editor__delete',
             'data' => [
                 'confirm' => 'Удалить акт об участии?',
                 'method' => 'post',
             ],
         ]) ?>
-    </div>
+    </footer>
     <?php ActiveForm::end(); ?>
 </div>
-
-<script>
-    function toggleTeamField(radio) {
-        if (radio.checked) {
-            document.getElementById('team-field').hidden = radio.value === '0';
-        }
-    }
-
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('input[name="ActParticipantForm[0][type]"]').forEach(toggleTeamField);
-    });
-</script>

@@ -69,8 +69,10 @@ $this->params['breadcrumbs'][] = $this->title;
                 return implode('<br>', $model->getPositions());
             }],
             /*['attribute' => 'positionsWork', 'label' => 'Должность', 'format' => 'raw'],*/ // вот это работает, но нужно подшаманить с фильтрами
-            ['attribute' => 'companyName', 'label' => 'Организация', 'value' => function (PeopleWork $model){
-                return $model->company->name;
+            ['attribute' => 'companyName', 'label' => 'Организация', 'format' => 'raw', 'value' => function (PeopleWork $model){
+                return implode('<br>', array_map(function ($position) {
+                    return Html::encode($position->companyWork->name ?? '');
+                }, $model->peoplePositionCompanyBranchWork));
             }],
 
             ['class' => VerticalActionColumn::class],

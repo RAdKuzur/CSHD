@@ -84,12 +84,8 @@ class DebugReportHelper
                 'trainingGroupWork.teachersWork.teacherWork' => function($query) {
                     $query->orderBy(['id' => SORT_ASC])->limit(1);
                 },
-                'trainingGroupWork.expertsWork.expertWork.peopleWork.peoplePositionCompanyBranchWork.companyWork' => function($query) {
-                    $query->orderBy(['id' => SORT_ASC])->limit(1);
-                },
-                'trainingGroupWork.expertsWork.expertWork.peopleWork.peoplePositionCompanyBranchWork.positionWork' => function($query) {
-                    $query->orderBy(['id' => SORT_ASC])->limit(1);
-                },
+                'trainingGroupWork.expertsWork.expertWork.peopleWork.peoplePositionCompanyBranchWork.companyWork',
+                'trainingGroupWork.expertsWork.expertWork.peopleWork.peoplePositionCompanyBranchWork.positionWork',
                 'groupProjectThemesWork.projectThemeWork',
                 'participantWork'
             ])

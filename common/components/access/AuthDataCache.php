@@ -42,7 +42,7 @@ class AuthDataCache
             return false;
         }
 
-        $permissions = $this->userFunctionRepository->getPermissionsByUser($userId);
+        $permissions = $this->userFunctionRepository->getPermanentPermissionsByUser($userId);
         $this->loadDataFromPermissions($permissions, $userId);
     }
 
@@ -131,6 +131,6 @@ class AuthDataCache
 
     private function getAuthSetKey($userId)
     {
-        return "user:permissions:{$userId}";
+        return "user:permanent-permissions:{$userId}";
     }
 }

@@ -3,7 +3,6 @@
 namespace frontend\controllers\user;
 
 use common\models\work\ErrorsWork;
-use common\models\work\UserWork;
 use common\repositories\general\UserRepository;
 use common\repositories\rubac\PermissionFunctionRepository;
 use common\repositories\rubac\PermissionTokenRepository;
@@ -18,6 +17,7 @@ use frontend\forms\TokenForm;
 use frontend\models\work\rubac\PermissionTokenWork;
 use Yii;
 use yii\web\Controller;
+use yii\web\ForbiddenHttpException;
 
 class LkController extends Controller
 {
@@ -57,9 +57,11 @@ class LkController extends Controller
 
     public function actionChangePassword(int $id)
     {
+        $user = Yii::$app->user->identity;
+        if ($user === null || (int)$user->id !== $id || $user->getRequiresPasswordChange()) {
+            throw new ForbiddenHttpException('Вы можете изменить только свой пароль.');
+        }
         $model = new ChangePasswordForm();
-        /** @var UserWork $user */
-        $user = $this->userRepository->get($id);
 
         if ($model->load(Yii::$app->request->post())) {
             if (!$model->validate()) {
@@ -69,19 +71,18 @@ class LkController extends Controller
             if (!$user->validatePassword($model->oldPass)) {
                 Yii::$app->session->setFlash('danger', 'Указан некорректный текущий пароль');
             }
-            else {
-                $this->userRepository->changePassword($model->newPass, $id);
-                Yii::$app->session->setFlash('success', 'Пароль успешно изменен');
-
-                return $this->render('info', [
-                    'model' => $user,
-                ]);
+            elseif ($this->userRepository->replaceCredentials($user, $model->newPass)) {
+                Yii::$app->user->logout();
+                Yii::$app->session->setFlash('success', 'Пароль изменён. Войдите с новым паролем.');
+                return $this->redirect(Yii::$app->user->loginUrl);
+            } else {
+                $model->addError('newPass', 'Учётные данные уже изменились. Повторите попытку.');
             }
         }
 
         return $this->render('change-password', [
             'model' => $model,
-            'user' => $user,
+            'user' => $this->userRepository->get($id),
         ]);
     }
     public function actionToken($id)

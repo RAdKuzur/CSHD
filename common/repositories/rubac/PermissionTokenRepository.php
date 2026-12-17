@@ -2,7 +2,8 @@
 
 namespace common\repositories\rubac;
 
-use common\helpers\common\SqlHelper;
+use common\models\User;
+use common\repositories\general\UserRepository;
 use DomainException;
 use frontend\models\work\rubac\PermissionTokenWork;
 use Yii;
@@ -41,16 +42,30 @@ class PermissionTokenRepository
         return $model->delete();
     }
 
+    public function revokeAll(): int
+    {
+        return PermissionTokenWork::deleteAll();
+    }
+
     /**
      * @throws Exception
      */
     public function save(PermissionTokenWork $model)
     {
-        if (!$model->save()) {
-            throw new DomainException('Ошибка создания токена доступа для пользователя. Проблемы: '.json_encode($model->getErrors()));
-        }
-
-        return $model->id;
+        return Yii::$app->db->transaction(function () use ($model) {
+            if (Yii::$app instanceof \yii\web\Application) {
+                $actor = Yii::$app->user->identity;
+                $current = $actor ? (Yii::createObject(UserRepository::class))->lockAccount((int)$actor->id) : null;
+                if ($current === null || (int)$current->status !== User::STATUS_ACTIVE
+                    || $current->getRequiresPasswordChange() || !$current->validateAuthKey($actor->getAuthKey())) {
+                    throw new \yii\web\ForbiddenHttpException('Сеанс больше не действует.');
+                }
+            }
+            if (!$model->save()) {
+                throw new DomainException('Ошибка создания токена доступа для пользователя. Проблемы: '.json_encode($model->getErrors()));
+            }
+            return $model->id;
+        });
     }
     public function isPossibleInsert($userId, $functionId)
     {

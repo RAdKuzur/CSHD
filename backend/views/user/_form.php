@@ -41,9 +41,8 @@ use yii\widgets\ActiveForm;
         <?= $form->field($model->entity, 'patronymic')->textInput()->label('Отчество') ?>
         <?= $form->field($model->entity, 'username')->textInput()->label('Логин') ?>
 
-        <?php if (is_null($model->entity->password_hash)): ?>
+        <?php if ($model->entity->isNewRecord): ?>
             <?= $form->field($model, 'password')->passwordInput()->label('Пароль'); ?>
-            <!--        --><?php //= $form->field($model->entity, 'password_hash')->textInput()->label('Пароль'); ?>
         <?php endif; ?>
 
 

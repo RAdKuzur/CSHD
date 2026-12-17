@@ -10,6 +10,8 @@ use yii\helpers\ArrayHelper;
 
 class RubacComponent
 {
+    public const PASSWORD_ADMIN_PERMISSIONS = ['allow_base_admin', 'allow_extended_admin'];
+
     private UserPermissionFunctionRepository $userPermissionFunctionRepository;
     private UserRepository $userRepository;
     private RulesConfig $racConfig;
@@ -35,7 +37,7 @@ class RubacComponent
             $userId = Yii::$app->user->identity->getId();
             $permissions = $this->userPermissionFunctionRepository->getPermissionsByUser($userId);
             $this->permissions = $permissions;
-            $this->authCache->loadDataFromPermissions($permissions, $userId);
+            $this->authCache->loadDataFromDB($userId);
             return true;
         }
 
@@ -60,8 +62,12 @@ class RubacComponent
         $this->authCache->loadDataFromDB($userId);
         $permissions = $this->authCache->getAllPermissionsFromUser($userId);
         if (!$permissions) {
-            $permissions = ArrayHelper::getColumn($this->userPermissionFunctionRepository->getPermissionsByUser($userId), 'short_code');
+            $permissions = $this->getPermanentPermissionCodes($userId);
         }
+        $permissions = array_merge($permissions, ArrayHelper::getColumn(
+            $this->userPermissionFunctionRepository->getTokenPermissionsByUser($userId),
+            'short_code'
+        ));
 
         foreach ($permissions as $permission) {
             if ($this->checkAllow($permission, $controller, $action->id)) {
@@ -105,6 +111,18 @@ class RubacComponent
             'short_code'
         );
         return in_array($permissionCode, $permissions);
+    }
+
+    public function getPermanentPermissionCodes(int $userId): array
+    {
+        return ArrayHelper::getColumn($this->userPermissionFunctionRepository->getPermanentPermissionsByUser($userId), 'short_code');
+    }
+
+    public function canManagePasswords(): bool
+    {
+        $identity = Yii::$app->user->identity;
+        return $identity !== null && !$identity->getRequiresPasswordChange()
+            && !array_diff(self::PASSWORD_ADMIN_PERMISSIONS, $this->getPermanentPermissionCodes((int)$identity->id));
     }
 
     public function getTeacherPermissions()

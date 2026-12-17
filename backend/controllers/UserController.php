@@ -6,6 +6,7 @@ use backend\forms\TokensForm;
 use backend\models\forms\UserForm;
 use backend\models\search\SearchUser;
 use backend\services\PermissionTokenService;
+use common\components\access\RubacComponent;
 use common\components\traits\AccessControl;
 use common\models\work\UserWork;
 use common\repositories\dictionaries\PeopleRepository;
@@ -19,6 +20,7 @@ use frontend\models\work\rubac\PermissionTokenWork;
 use Yii;
 use yii\helpers\ArrayHelper;
 use yii\web\Controller;
+use yii\web\ForbiddenHttpException;
 
 class UserController extends Controller
 {
@@ -70,6 +72,7 @@ class UserController extends Controller
         );
 
         if ($model->load(Yii::$app->request->post())) {
+            $this->checkAdminPermissionChanges($model);
             $this->repository->save($model->entity);
             $model->savePermissions();
             $model->releaseEvents();
@@ -86,11 +89,12 @@ class UserController extends Controller
         $model = new UserForm(
             $this->repository->get($id),
             $this->peopleRepository->getAll(),
-            $this->userPermissionRepository->getPermissionsByUser($id),
+            $this->userPermissionRepository->getPermanentPermissionsByUser((int)$id),
             $this->permissionRepository->getAllPermissions()
         );
 
         if ($model->load(Yii::$app->request->post())) {
+            $this->checkAdminPermissionChanges($model);
             $this->repository->save($model->entity);
             $model->savePermissions();
             $model->releaseEvents();
@@ -135,6 +139,23 @@ class UserController extends Controller
         return $this->render('tokens', [
             'model' => $model
         ]);
+    }
+
+    private function checkAdminPermissionChanges(UserForm $model): void
+    {
+        if (Yii::$app->rubac->canManagePasswords()) {
+            return;
+        }
+        $protected = [];
+        foreach ($model->permissions as $permission) {
+            if (in_array($permission->short_code, RubacComponent::PASSWORD_ADMIN_PERMISSIONS, true)) {
+                $protected[] = $permission->id;
+            }
+        }
+        if (array_intersect($protected, $model->userPermissions)
+            || array_intersect($protected, ArrayHelper::getColumn($model->prevUserPermissions, 'id'))) {
+            throw new ForbiddenHttpException('Для управления настройками администратора требуются постоянные административные права.');
+        }
     }
 
     public function actionDeleteToken($id)

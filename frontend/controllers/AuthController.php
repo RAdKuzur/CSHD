@@ -2,7 +2,7 @@
 
 namespace frontend\controllers;
 
-use common\models\work\UserWork;
+use common\models\User;
 use common\repositories\general\UserRepository;
 use frontend\invokables\ForgotPasswordSend;
 use frontend\models\auth\ForgotPassword;
@@ -39,9 +39,12 @@ class AuthController extends Controller
 
         if ($model->load(Yii::$app->request->post()) && $model->validate()) {
             $user = $this->userRepository->findByEmail($model->username);
-            if ($user && $user->validatePassword($model->password)) {
+            if ($user && (int)$user->status === User::STATUS_ACTIVE && $user->validatePassword($model->password)) {
                 $duration = 3600 * 12;
                 Yii::$app->user->login($user, $duration);
+                if ($user->getRequiresPasswordChange()) {
+                    return $this->redirect(['/password-change/index']);
+                }
                 return
                     Yii::$app->session->get('previous_url') ?
                     $this->redirect(Yii::$app->session->get('previous_url')) :
@@ -59,15 +62,14 @@ class AuthController extends Controller
     {
         $model = new ForgotPassword();
         if ($model->load(Yii::$app->request->post())) {
-            if ($this->service->checkEmail($model->email)) {
-                $rawPass = $this->service->resetPassword($model->email);
+            if ($model->validate() && ($rawPass = $this->service->resetPassword($model->email)) !== null) {
                 $sender = new ForgotPasswordSend($model->email, $rawPass);
                 $sender();
                 Yii::$app->session->addFlash('success', 'Вам на почту было отправлено письмо с новым паролем (проверьте папку "Спам"!).');
                 return $this->redirect(['/auth/login']);
             }
             else
-                Yii::$app->session->addFlash('danger', 'Не найден пользователь с таким e-mail.');
+                Yii::$app->session->addFlash('danger', 'Автоматическое восстановление недоступно. Проверьте адрес или обратитесь к администратору.');
 
         }
         return $this->render('forgot-password', ['model' => $model]);

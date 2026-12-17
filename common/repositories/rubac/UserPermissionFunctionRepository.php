@@ -53,9 +53,22 @@ class UserPermissionFunctionRepository
      */
     public function getPermissionsByUser($userId)
     {
-        $userPermissions = ArrayHelper::getColumn(UserPermissionFunctionWork::find()->where(['user_id' => $userId])->all(), 'function_id');
-        $userPermissionTokens = ArrayHelper::getColumn(PermissionTokenWork::find()->where(['user_id' => $userId])->all(), 'function_id');
-        return PermissionFunctionWork::find()->where(['IN', 'id', array_unique(array_merge($userPermissions, $userPermissionTokens))])->all();
+        $permissions = array_merge($this->getPermanentPermissionsByUser($userId), $this->getTokenPermissionsByUser($userId));
+        return array_values(ArrayHelper::index($permissions, 'id'));
+    }
+
+    public function getPermanentPermissionsByUser(int $userId): array
+    {
+        return PermissionFunctionWork::find()->where(['id' => UserPermissionFunctionWork::find()
+            ->select('function_id')->where(['user_id' => $userId])])->all();
+    }
+
+    public function getTokenPermissionsByUser(int $userId): array
+    {
+        $now = date('Y-m-d H:i:s');
+        return PermissionFunctionWork::find()->where(['id' => PermissionTokenWork::find()
+            ->select('function_id')->where(['user_id' => $userId])
+            ->andWhere(['<=', 'start_time', $now])->andWhere(['>', 'end_time', $now])])->all();
     }
 
     public function getByUserPermissionBranch($userId, $permissionId, $branch = null)

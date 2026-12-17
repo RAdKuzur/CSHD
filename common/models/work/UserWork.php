@@ -2,6 +2,7 @@
 
 namespace common\models\work;
 
+use common\models\CredentialState;
 use common\models\scaffold\User;
 use frontend\models\work\general\PeoplePositionCompanyBranchWork;
 use frontend\models\work\general\PeopleWork;
@@ -13,6 +14,8 @@ use yii\web\IdentityInterface;
 
 class UserWork extends User implements IdentityInterface
 {
+    use CredentialState;
+
     public static function fill(
         string $firstname,
         string $surname,
@@ -77,11 +80,6 @@ class UserWork extends User implements IdentityInterface
     public function validateAuthKey($authKey)
     {
         return $this->getAuthKey() === $authKey;
-    }
-
-    public function validatePassword($password)
-    {
-        return Yii::$app->security->validatePassword($password, $this->password_hash);
     }
 
     public function setPassword(string $passwordHash)

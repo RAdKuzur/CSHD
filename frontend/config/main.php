@@ -11,7 +11,10 @@ return [
     'name' => 'ЦСХД',
     'basePath' => dirname(__DIR__),
     'language' => 'ru-RU',
-    'bootstrap' => ['log'],
+    'bootstrap' => ['log', 'user'],
+    'controllerMap' => [
+        'password-change' => \common\controllers\PasswordChangeController::class,
+    ],
     'controllerNamespace' => 'frontend\controllers',
     'modules' => [
         'gridview' =>  [
@@ -42,6 +45,8 @@ return [
             'csrfParam' => '_csrf-frontend',
         ],
         'user' => [
+            'class' => \common\components\access\CredentialUser::class,
+            'loginUrl' => ['/auth/login'],
             'identityClass' => 'common\models\User',
             'enableAutoLogin' => true,
             'identityCookie' => ['name' => '_identity-frontend', 'httpOnly' => true],

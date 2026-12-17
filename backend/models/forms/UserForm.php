@@ -60,20 +60,24 @@ class UserForm extends Model
         $this->peoples = $peoples;
         $this->prevUserPermissions = $prevUserPermissions;
         $this->permissions = $permissions;
-        $this->userPermissions = $prevUserPermissions;
+        $this->userPermissions = ArrayHelper::getColumn($prevUserPermissions, 'id');
     }
 
     public function load($data, $formName = null)
     {
         $mainDataLoad = parent::load($data, $formName);
         if ($mainDataLoad) {
-            $this->entity->load($data);
-            if (!empty($this->password)) {
+            $fields = $data[$this->entity->formName()] ?? [];
+            $this->entity->setAttributes(array_intersect_key($fields, array_flip([
+                'firstname', 'surname', 'patronymic', 'username', 'aka',
+            ])));
+            if ($this->entity->isNewRecord && !empty($this->password)) {
                 $this->entity->setPassword(
                     Yii::$app->security->generatePasswordHash(
                         $this->password
                     )
                 );
+                $this->entity->auth_key = Yii::$app->security->generateRandomString();
             }
             return true;
         }

@@ -19,6 +19,9 @@ $this->params['breadcrumbs'][] = $this->title;
     <p>
         <?= Html::a('Добавить пользователя', ['create'], ['class' => 'btn btn-success']) ?>
         <?= Html::a('Выдать токен', ['tokens'], ['class' => 'btn btn-primary']) ?>
+        <?php if (Yii::$app->rubac->canManagePasswords()): ?>
+            <?= Html::a('Массовый сброс паролей', ['/user-password/reset-all'], ['class' => 'btn btn-danger']) ?>
+        <?php endif; ?>
     </p>
 
     <?= GridView::widget([

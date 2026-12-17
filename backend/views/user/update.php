@@ -15,6 +15,10 @@ $this->params['breadcrumbs'][] = 'Редактирование';
 
     <h1><?= Html::encode($this->title) ?></h1>
 
+    <?php if ((int)Yii::$app->user->id !== (int)$model->entity->id && Yii::$app->rubac->canManagePasswords()): ?>
+        <p><?= Html::a('Задать новый пароль', ['/user-password/set', 'id' => $model->entity->id], ['class' => 'btn btn-warning']) ?></p>
+    <?php endif; ?>
+
     <?= $this->render('_form', [
         'model' => $model,
     ]) ?>

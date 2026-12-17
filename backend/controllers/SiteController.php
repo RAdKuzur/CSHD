@@ -60,6 +60,9 @@ class SiteController extends Controller
 
         $model = new LoginForm();
         if ($model->load(Yii::$app->request->post()) && $model->login()) {
+            if (Yii::$app->user->identity->getRequiresPasswordChange()) {
+                return $this->redirect(['/password-change/index']);
+            }
             if (Yii::$app->session->get('previous_url')) {
                 return $this->redirect(Yii::$app->session->get('previous_url'));
             }

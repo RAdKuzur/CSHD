@@ -20,6 +20,9 @@ $this->params['breadcrumbs'][] = $this->title;
 
     <p>
         <?= Html::a('Редактировать', ['update', 'id' => $model->entity->id], ['class' => 'btn btn-primary']) ?>
+        <?php if ((int)Yii::$app->user->id !== (int)$model->entity->id && Yii::$app->rubac->canManagePasswords()): ?>
+            <?= Html::a('Задать новый пароль', ['/user-password/set', 'id' => $model->entity->id], ['class' => 'btn btn-warning']) ?>
+        <?php endif; ?>
         <?= Html::a('Удалить', ['delete', 'id' => $model->entity->id], [
             'class' => 'btn btn-danger',
             'data' => [

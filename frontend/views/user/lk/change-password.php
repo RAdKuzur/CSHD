@@ -17,8 +17,8 @@ use yii\widgets\ActiveForm;
 
         <?php $form = ActiveForm::begin(); ?>
 
-        <?= $form->field($model, 'oldPass')->textInput() ?>
-        <?= $form->field($model, 'newPass')->textInput() ?>
+        <?= $form->field($model, 'oldPass')->passwordInput(['autocomplete' => 'current-password', 'value' => '']) ?>
+        <?= $form->field($model, 'newPass')->passwordInput(['autocomplete' => 'new-password', 'value' => '']) ?>
 
         <div class="form-group">
             <?= Html::submitButton('Сохранить', ['class' => 'btn btn-success']) ?>

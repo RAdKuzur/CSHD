@@ -12,7 +12,8 @@ class ChangePasswordForm extends Model
     public function rules()
     {
         return [
-            [['oldPass', 'newPass'], 'string']
+            [['oldPass', 'newPass'], 'required'],
+            [['oldPass', 'newPass'], 'string'],
         ];
     }
 }

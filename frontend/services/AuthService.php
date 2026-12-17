@@ -2,7 +2,7 @@
 
 namespace frontend\services;
 
-use common\models\work\UserWork;
+use common\models\User;
 use common\repositories\general\UserRepository;
 use Yii;
 
@@ -19,21 +19,14 @@ class AuthService
         $this->userRepository = $userRepository;
     }
 
-    public function checkEmail(string $email)
+    public function resetPassword(string $email): ?string
     {
-        return $this->userRepository->findByEmail($email);
-    }
-
-    public function resetPassword(string $email)
-    {
+        $account = $this->userRepository->findByEmail($email);
+        $user = $account ? User::findIdentity($account->id) : null;
+        if ($user === null || $user->getRequiresPasswordChange()) {
+            return null;
+        }
         $rawPass = Yii::$app->security->generateRandomString(self::PASSWORD_GEN_LENGTH);
-        $hashPass = Yii::$app->security->generatePasswordHash($rawPass);
-
-        /** @var UserWork $user */
-        $user = $this->userRepository->findByEmail($email);
-        $user->setPassword($hashPass);
-        $this->userRepository->save($user);
-
-        return $rawPass;
+        return $this->userRepository->replaceCredentials($user, $rawPass) ? $rawPass : null;
     }
 }

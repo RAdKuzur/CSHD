@@ -138,6 +138,8 @@ class DebugReportService
                 // Строго под getManHoursProgramReportHeaders()
                 $data[] = [
                     (string)$group->number,        // 'Группа'
+                    DateFormatter::format($group->start_date, DateFormatter::Ymd_dash, DateFormatter::dmY_dot),
+                    DateFormatter::format($group->finish_date, DateFormatter::Ymd_dash, DateFormatter::dmY_dot),
                     $group->getProgramName(),     // 'Образовательная программа'
                     $this->getGroupFocusName($group), // 'Направленность'
                     (string)$capacity,            // 'Объем программы (ак. ч.)'
@@ -194,9 +196,11 @@ class DebugReportService
                 $teacherLessonIdMap
             );
 
-            // Строго под старые заголовки
+            // Строго под getManHoursReportHeaders()
             $data[] = [
                 (string)$group->number,
+                DateFormatter::format($group->start_date, DateFormatter::Ymd_dash, DateFormatter::dmY_dot),
+                DateFormatter::format($group->finish_date, DateFormatter::Ymd_dash, DateFormatter::dmY_dot),
                 $group->getProgramName(),
                 $this->getGroupFocusName($group),
                 (string)(!empty($teacherIds) ? ($teacherThemesCountByGroup[$group->id] ?? 0) : ($allThemesCountByGroup[$group->id] ?? 0)),

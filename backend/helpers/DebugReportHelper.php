@@ -12,6 +12,8 @@ class DebugReportHelper
 {
     const FORMAT_CSV = 'csv';
     const FORMAT_XLSX = 'xlsx';
+    const PARTICIPANT_BASE_COLUMNS_COUNT = 19;
+    const PARTICIPANT_EXPERT_COLUMNS_COUNT = 4;
 
     /**
      * Создает загрузчик подробного отчета в выбранном формате.
@@ -119,28 +121,27 @@ class DebugReportHelper
             $teacher = $trainingGroup->teachersWork[0]->teacherWork->getFIO(PersonInterface::FIO_SURNAME_INITIALS);
         }
 
-        // Эксперт - безопасные проверки с учетом возможных null
-        $expert = '';
-        $expertType = '';
-        $expertCompany = '';
-        $expertPosition = '';
+        $expertsData = [];
+        foreach ($trainingGroup->expertsWork as $expertWork) {
+            if ($expertWork->expertWork === null) {
+                continue;
+            }
 
-        if (isset($trainingGroup->expertsWork[0]) &&
-            $trainingGroup->expertsWork[0]->expertWork !== null) {
-
-            $expertWork = $trainingGroup->expertsWork[0];
-            $expert = $expertWork->expertWork->getFIO(PersonInterface::FIO_FULL);
-            $expertType = $expertWork->getExpertTypeString();
-
-            // Данные компании и должности эксперта
+            $expertCompany = '';
+            $expertPosition = '';
             if (isset($expertWork->expertWork->peopleWork->peoplePositionCompanyBranchWork[0])) {
                 $positionData = $expertWork->expertWork->peopleWork->peoplePositionCompanyBranchWork[0];
                 $expertCompany = $positionData->companyWork->name ?? '';
                 $expertPosition = $positionData->positionWork->name ?? '';
             }
+
+            $expertsData[] = $expertWork->expertWork->getFIO(PersonInterface::FIO_FULL);
+            $expertsData[] = $expertWork->getExpertTypeString();
+            $expertsData[] = $expertCompany;
+            $expertsData[] = $expertPosition;
         }
 
-        return [
+        return array_merge([
             $participant->participantWork->getFIO(PersonInterface::FIO_FULL),
             $trainingGroup->number,
             $trainingGroup->start_date,
@@ -160,11 +161,7 @@ class DebugReportHelper
             $groupProjectTheme->projectThemeWork->name,
             $trainingGroup->protection_date,
             $projectType,
-            $expert,
-            $expertType,
-            $expertCompany,
-            $expertPosition,
-        ];
+        ], $expertsData ?: ['', '', '', '']);
     }
     /**
      * Получение сервисов для оптимизации
@@ -181,9 +178,9 @@ class DebugReportHelper
         ];
     }
 
-    public static function getParticipantsReportHeaders()
+    public static function getParticipantsReportHeaders(int $expertsCount = 1): array
     {
-        return [
+        $headers = [
             'ФИО обучающегося',
             'Группа',
             'Дата начала занятий',
@@ -203,11 +200,17 @@ class DebugReportHelper
             'Тема проекта',
             'Дата защиты',
             'Тип проекта',
-            'ФИО эксперта',
-            'Тип эксперта',
-            'Место работы эксперта',
-            'Должность эксперта'
         ];
+
+        for ($expertNumber = 1; $expertNumber <= max(1, $expertsCount); $expertNumber++) {
+            $suffix = $expertNumber === 1 ? '' : ' ' . $expertNumber;
+            $headers[] = 'ФИО эксперта' . $suffix;
+            $headers[] = 'Тип эксперта' . $suffix;
+            $headers[] = 'Место работы эксперта' . $suffix;
+            $headers[] = 'Должность эксперта' . $suffix;
+        }
+
+        return $headers;
     }
 
     public static function getManHoursReportHeaders()

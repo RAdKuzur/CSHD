@@ -12,6 +12,7 @@ use backend\tests\UnitTester;
 use common\components\dictionaries\base\AllowRemoteDictionary;
 use common\components\dictionaries\base\BranchDictionary;
 use common\components\dictionaries\base\FocusDictionary;
+use common\helpers\creators\ExcelCreator;
 use common\repositories\act_participant\ActParticipantRepository;
 use common\repositories\educational\LessonThemeRepository;
 use common\repositories\educational\TrainingGroupLessonRepository;
@@ -19,7 +20,18 @@ use common\repositories\educational\TrainingGroupParticipantRepository;
 use common\repositories\educational\TrainingGroupRepository;
 use common\repositories\educational\VisitRepository;
 use common\repositories\event\ParticipantAchievementRepository;
+use frontend\models\work\dictionaries\CompanyWork;
+use frontend\models\work\dictionaries\ForeignEventParticipantsWork;
+use frontend\models\work\dictionaries\PositionWork;
+use frontend\models\work\educational\training_group\GroupProjectThemesWork;
+use frontend\models\work\educational\training_group\TrainingGroupExpertWork;
+use frontend\models\work\educational\training_group\TrainingGroupParticipantWork;
 use frontend\models\work\educational\training_group\TrainingGroupWork;
+use frontend\models\work\educational\training_program\TrainingProgramWork;
+use frontend\models\work\general\PeoplePositionCompanyBranchWork;
+use frontend\models\work\general\PeopleStampWork;
+use frontend\models\work\general\PeopleWork;
+use frontend\models\work\ProjectThemeWork;
 use Yii;
 
 class ManHoursReportTest extends \Codeception\Test\Unit
@@ -239,6 +251,149 @@ class ManHoursReportTest extends \Codeception\Test\Unit
         $this->assertSame('Г-1', $data[0][0]);
         $this->assertSame('Программа', $data[0][3]);
         $this->assertCount(count($headers), $data[0]);
+    }
+
+    public function testParticipantsReportHeadersContainColumnsForEachExpert()
+    {
+        $headers = DebugReportHelper::getParticipantsReportHeaders(3);
+
+        $this->assertCount(31, $headers);
+        $this->assertSame('ФИО эксперта', $headers[19]);
+        $this->assertSame('Должность эксперта', $headers[22]);
+        $this->assertSame('ФИО эксперта 2', $headers[23]);
+        $this->assertSame('Должность эксперта 2', $headers[26]);
+        $this->assertSame('ФИО эксперта 3', $headers[27]);
+        $this->assertSame('Должность эксперта 3', $headers[30]);
+    }
+
+    public function testParticipantDebugDataContainsAllExperts()
+    {
+        $program = $this->createModel(TrainingProgramWork::class, [
+            'focus' => 1,
+            'thematic_direction' => 1,
+            'allow_remote' => 1,
+            'name' => 'Программа',
+            'capacity' => 72,
+        ]);
+        $projectTheme = $this->createModel(ProjectThemeWork::class, [
+            'name' => 'Проект',
+            'project_type' => 1,
+        ]);
+        $groupProjectTheme = $this->createModel(GroupProjectThemesWork::class);
+        $groupProjectTheme->populateRelation('projectThemeWork', $projectTheme);
+
+        $firstPeople = $this->createModel(PeopleWork::class, [
+            'firstname' => 'Иван',
+            'surname' => 'Иванов',
+            'patronymic' => 'Иванович',
+        ]);
+        $company = $this->createModel(CompanyWork::class, ['name' => 'Компания 1']);
+        $position = $this->createModel(PositionWork::class, ['name' => 'Должность 1']);
+        $positionData = $this->createModel(PeoplePositionCompanyBranchWork::class);
+        $positionData->populateRelation('companyWork', $company);
+        $positionData->populateRelation('positionWork', $position);
+        $firstPeople->populateRelation('peoplePositionCompanyBranchWork', [$positionData]);
+        $firstExpertStamp = $this->createModel(PeopleStampWork::class, ['surname' => 'Иванов']);
+        $firstExpertStamp->populateRelation('peopleWork', $firstPeople);
+        $firstExpert = $this->createModel(TrainingGroupExpertWork::class, [
+            'expert_type' => TrainingGroupExpertWork::TYPE_EXTERNAL,
+        ]);
+        $firstExpert->populateRelation('expertWork', $firstExpertStamp);
+
+        $secondPeople = $this->createModel(PeopleWork::class, [
+            'firstname' => 'Петр',
+            'surname' => 'Петров',
+            'patronymic' => 'Петрович',
+        ]);
+        $secondPeople->populateRelation('peoplePositionCompanyBranchWork', []);
+        $secondExpertStamp = $this->createModel(PeopleStampWork::class, ['surname' => 'Петров']);
+        $secondExpertStamp->populateRelation('peopleWork', $secondPeople);
+        $secondExpert = $this->createModel(TrainingGroupExpertWork::class, [
+            'expert_type' => TrainingGroupExpertWork::TYPE_INTERNAL,
+        ]);
+        $secondExpert->populateRelation('expertWork', $secondExpertStamp);
+
+        $group = $this->createModel(TrainingGroupWork::class, [
+            'number' => 'Г-1',
+            'branch' => 1,
+            'start_date' => '2025-01-01',
+            'finish_date' => '2025-12-31',
+            'protection_date' => '2025-12-20',
+        ], ['getBudgetString' => 'Бюджет']);
+        $group->populateRelation('trainingProgramWork', $program);
+        $group->populateRelation('teachersWork', []);
+        $group->populateRelation('expertsWork', [$firstExpert, $secondExpert]);
+
+        $participantPerson = $this->createModel(ForeignEventParticipantsWork::class, [
+            'firstname' => 'Алексей',
+            'surname' => 'Алексеев',
+            'patronymic' => 'Алексеевич',
+            'birthdate' => '2010-01-01',
+            'sex' => 0,
+            'benefits' => 0,
+        ]);
+        $participant = $this->createModel(TrainingGroupParticipantWork::class, ['success' => 1]);
+        $participant->populateRelation('participantWork', $participantPerson);
+        $participant->populateRelation('trainingGroupWork', $group);
+        $participant->populateRelation('groupProjectThemesWork', $groupProjectTheme);
+
+        $previousApp = Yii::$app;
+        $dictionary = new class() {
+            public function get($value)
+            {
+                return (string)$value;
+            }
+        };
+        Yii::$app = (object)array_fill_keys(
+            ['branches', 'focus', 'thematicDirection', 'allowRemote', 'projectType', 'benefits'],
+            $dictionary
+        );
+        try {
+            $data = DebugReportHelper::createParticipantsDataCsv($participant);
+        } finally {
+            Yii::$app = $previousApp;
+        }
+
+        $this->assertSame([
+            'Иванов Иван Иванович',
+            'Внешний',
+            'Компания 1',
+            'Должность 1',
+            'Петров Петр Петрович',
+            'Внутренний',
+            '',
+            '',
+        ], array_slice($data, DebugReportHelper::PARTICIPANT_BASE_COLUMNS_COUNT));
+
+        $headers = DebugReportHelper::getParticipantsReportHeaders(2);
+        $this->assertCount(count($headers), $data);
+        $spreadsheet = ExcelCreator::createXlsxFile([$data], $headers);
+        $sheet = $spreadsheet->getActiveSheet();
+        $this->assertSame('ФИО эксперта 2', $sheet->getCell('X1')->getValue());
+        $this->assertSame('Петров Петр Петрович', $sheet->getCell('X2')->getValue());
+        $this->assertSame('Должность эксперта 2', $sheet->getCell('AA1')->getValue());
+        $spreadsheet->disconnectWorksheets();
+    }
+
+    private function createModel(string $class, array $attributes = [], array $methods = [])
+    {
+        $model = $this->getMockBuilder($class)
+            ->onlyMethods(array_merge(['attributes'], array_keys($methods)))
+            ->getMock();
+        $model->method('attributes')->willReturn(array_keys($attributes));
+        foreach ($methods as $method => $result) {
+            $model->method($method)->willReturn($result);
+        }
+        $this->setModelAttributes($model, $attributes);
+
+        return $model;
+    }
+
+    private function setModelAttributes($model, array $attributes)
+    {
+        $property = new \ReflectionProperty(\yii\db\BaseActiveRecord::class, '_attributes');
+        $property->setAccessible(true);
+        $property->setValue($model, $attributes);
     }
 
     public function getManHoursDebugTypes()

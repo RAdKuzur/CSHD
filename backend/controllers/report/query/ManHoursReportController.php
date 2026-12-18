@@ -68,6 +68,7 @@ class ManHoursReportController extends Controller
     public function actionDownloadDebugXlsx(string $type)
     {
         if (Yii::$app->request->isPost) {
+            $debugData = Yii::$app->request->post('debugData', '[]');
             switch ($type) {
                 case ManHoursReportForm::MAN_HOURS_PROGRAM:
                     $headers = DebugReportHelper::getManHoursProgramReportHeaders();
@@ -76,10 +77,16 @@ class ManHoursReportController extends Controller
                     $headers = DebugReportHelper::getManHoursReportHeaders();
                     break;
                 default:
-                    $headers = DebugReportHelper::getParticipantsReportHeaders();
+                    $rows = json_decode($debugData, true) ?: [];
+                    $maxColumnsCount = !empty($rows) ? max(array_map('count', $rows)) : 0;
+                    $expertsCount = (int)ceil(
+                        max(0, $maxColumnsCount - DebugReportHelper::PARTICIPANT_BASE_COLUMNS_COUNT) /
+                        DebugReportHelper::PARTICIPANT_EXPERT_COLUMNS_COUNT
+                    );
+                    $headers = DebugReportHelper::getParticipantsReportHeaders($expertsCount);
             }
             $format = (string)Yii::$app->request->post('format', DebugReportHelper::FORMAT_XLSX);
-            $loader = DebugReportHelper::createDebugLoader($format, $headers, Yii::$app->request->post()['debugData']);
+            $loader = DebugReportHelper::createDebugLoader($format, $headers, $debugData);
             $loader();
         }
         else {

@@ -60,9 +60,9 @@ class ReportFacade
         }
 
         if ($form->isParticipants()) {
-            $form->type = array_filter($form->type, function($value) {
-                return $value !== ManHoursReportForm::MAN_HOURS_REPORT;
-            });
+            $participantTypes = array_values(array_filter($form->type, function($value) {
+                return (int)$value !== ManHoursReportForm::MAN_HOURS_REPORT;
+            }));
             $manHoursResult['participants'] =
                 $service->calculateParticipantsByPeriod(
                     $form->startDate,
@@ -71,7 +71,7 @@ class ReportFacade
                     $form->focus,
                     $form->allowRemote,
                     $form->budget,
-                    $form->type,
+                    $participantTypes,
                     $form->unic,
                     $form->teacher !== '' ? [$form->teacher] : [],
                     $form->mode

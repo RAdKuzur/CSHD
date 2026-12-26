@@ -23,6 +23,22 @@ class TrainingGroupRepository
     private TrainingGroupProviderInterface $provider;
     private OrderTrainingGroupParticipantRepository $orderTrainingGroupParticipantRepository;
     private TrainingGroupParticipantRepository $trainingGroupParticipantRepository;
+    public function withJournalLock($groupId, callable $write)
+    {
+        return TrainingGroupWork::getDb()->transaction(function ($db) use ($groupId, $write) {
+            // Блокировка должна предшествовать чтению явок.
+            $id = $db->createCommand(
+                'SELECT [[id]] FROM {{training_group}} WHERE [[id]] = :id FOR UPDATE',
+                [':id' => $groupId]
+            )->queryScalar();
+            if ($id === false) {
+                throw new DomainException('Учебная группа не найдена');
+            }
+
+            return $write();
+        });
+    }
+
     public function __construct(
         OrderTrainingGroupParticipantRepository $orderTrainingGroupParticipantRepository,
         TrainingGroupParticipantRepository $trainingGroupParticipantRepository,

@@ -137,32 +137,23 @@ class VisitRepository
         $command->delete(VisitWork::tableName(), ['training_group_participant_id' => $groupParticipantId]);
         return $command->getRawSql();
     }
-    public function deleteLesson($lessonId, $participantId){
-        $query = VisitWork::find()->where(['training_group_participant_id' => $participantId]);
+    public function removeLessonsFromGroup($groupId, array $lessonIds): void
+    {
+        $deleted = array_fill_keys($lessonIds, true);
+        foreach ($this->getByTrainingGroup($groupId) as $visit) {
+            $lessons = json_decode($visit->lessons ?? '');
+            if (!is_array($lessons)) {
+                continue;
+            }
 
-        $visit = $query->one();
-
-        if (!$visit) {
-            Yii::error("Visit not found for participant: {$participantId}, lesson: {$lessonId}");
-            return false;
+            $remaining = array_filter($lessons, static function ($lesson) use ($deleted) {
+                $id = $lesson->lesson_id ?? null;
+                return !(is_int($id) || is_string($id)) || !isset($deleted[$id]);
+            });
+            if (count($remaining) !== count($lessons)) {
+                $visit->lessons = json_encode(array_values($remaining), JSON_THROW_ON_ERROR);
+                $this->save($visit);
+            }
         }
-
-        $lessons = json_decode($visit->lessons, true); // Используйте true для ассоциативного массива
-
-        if (!is_array($lessons)) {
-            $lessons = [];
-        }
-
-        // Фильтруем уроки
-        $newLesson = array_filter($lessons, function($lesson) use ($lessonId) {
-            return $lesson['lesson_id'] != $lessonId;
-        });
-
-        // Переиндексируем массив
-        $newLesson = array_values($newLesson);
-
-        $visit->lessons = json_encode($newLesson);
-
-        return $this->save($visit);
     }
 }

@@ -22,13 +22,11 @@ use common\repositories\educational\TrainingGroupLessonRepository;
 use common\repositories\educational\TrainingGroupParticipantRepository;
 use common\repositories\educational\TrainingGroupRepository;
 use common\repositories\educational\TrainingProgramRepository;
-use common\repositories\educational\VisitRepository;
 use common\repositories\general\FilesRepository;
 use common\services\general\errors\ErrorService;
 use common\services\general\files\FileService;
 use DomainException;
 use frontend\components\creators\ExcelCreator;
-use frontend\events\visit\DeleteLessonFromVisitEvent;
 use frontend\forms\journal\JournalForm;
 use frontend\forms\training_group\PitchGroupForm;
 use frontend\forms\training_group\ProtocolForm;
@@ -75,7 +73,6 @@ class TrainingGroupController extends DocumentController
     private LockWizard $lockWizard;
     private GroupDocumentService $documentService;
     private ErrorService $errorService;
-    private VisitRepository $visitRepository;
 
     public function __construct(
         $id,
@@ -97,7 +94,6 @@ class TrainingGroupController extends DocumentController
         LockWizard $lockWizard,
         GroupDocumentService $documentService,
         ErrorService $errorService,
-        VisitRepository $visitRepository,
         $config = [])
     {
         parent::__construct($id, $module, $fileService, $filesRepository, $config);
@@ -116,7 +112,6 @@ class TrainingGroupController extends DocumentController
         $this->lockWizard = $lockWizard;
         $this->documentService = $documentService;
         $this->errorService = $errorService;
-        $this->visitRepository = $visitRepository;
     }
 
 
@@ -447,9 +442,11 @@ class TrainingGroupController extends DocumentController
                         $formSchedule->convertPeriodToLessons();
                     }
 
-                    $this->service->preprocessingLessons($formSchedule);
-                    $this->service->attachLessons($formSchedule);
-                    $formSchedule->releaseEvents();
+                    $this->trainingGroupRepository->withJournalLock($id, function () use ($formSchedule) {
+                        $this->service->preprocessingLessons($formSchedule);
+                        $this->service->attachLessons($formSchedule);
+                        $formSchedule->releaseEvents();
+                    });
 
                     $formSchedule->trainingGroup->checkModel(ErrorAssociationHelper::getTrainingGroupErrorsList(), TrainingGroupWork::tableName(), $formSchedule->trainingGroup->id);
 
@@ -671,17 +668,17 @@ class TrainingGroupController extends DocumentController
         $errorString = '';
 
         $data = RequestHelper::getDataFromPost(Yii::$app->request->post(), 'check', RequestHelper::CHECKBOX);
-        $students = $this->trainingGroupRepository->getParticipants($id);
+        $lessonIds = [];
         foreach ($data as $item) {
-
-            $result = $this->lessonService->delete($id, $item);
-            if (!$result) {
-                $errorString .= "Ошибка удаления занятия (ID: $item)<br>";
-            } else {
-                foreach ($students as $student) {
-                    $this->visitRepository->deleteLesson($item, $student->id);
-                }
+            $lessonId = filter_var($item, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($lessonId === false) {
+                throw new \yii\web\BadRequestHttpException('Некорректный идентификатор занятия');
             }
+            $lessonIds[] = $lessonId;
+        }
+
+        foreach ($this->lessonService->deleteMany($id, $lessonIds) as $item) {
+            $errorString .= "Ошибка удаления занятия (ID: $item)<br>";
         }
         if ($errorString)
             Yii::$app->session->setFlash('danger', $errorString);

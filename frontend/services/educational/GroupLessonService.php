@@ -6,18 +6,26 @@ use common\models\scaffold\LessonTheme;
 use common\models\scaffold\TrainingGroupLesson;
 use common\repositories\educational\TrainingGroupLessonRepository;
 use common\services\DatabaseServiceInterface;
-use frontend\events\visit\DeleteLessonFromVisitEvent;
+use common\repositories\educational\TrainingGroupRepository;
+use common\repositories\educational\VisitRepository;
 use frontend\models\work\educational\training_group\TrainingGroupLessonWork;
 
 class GroupLessonService implements DatabaseServiceInterface
 {
     private TrainingGroupLessonRepository $repository;
 
+    private TrainingGroupRepository $groupRepository;
+    private VisitRepository $visitRepository;
+
     public function __construct(
-        TrainingGroupLessonRepository $repository
+        TrainingGroupLessonRepository $repository,
+        TrainingGroupRepository $groupRepository,
+        VisitRepository $visitRepository
     )
     {
         $this->repository = $repository;
+        $this->groupRepository = $groupRepository;
+        $this->visitRepository = $visitRepository;
     }
 
     public function isAvailableDelete($id)
@@ -27,19 +35,41 @@ class GroupLessonService implements DatabaseServiceInterface
         return $lessonThemes;
     }
 
-    public function delete($id,$entityId)
+    public function delete($groupId, $lessonId)
     {
-        if (count($this->isAvailableDelete($entityId)) > 0) {
-            return false;
+        return $this->deleteMany($groupId, [$lessonId]) === [];
+    }
+
+    /**
+     * @return array Идентификаторы занятий, которые не удалось удалить.
+     */
+    public function deleteMany($groupId, array $lessonIds): array
+    {
+        if ($lessonIds === []) {
+            return [];
         }
 
-        /** @var TrainingGroupLessonWork $model */
-        $model = $this->repository->get($entityId);
-        $model->recordEvent(
-            new DeleteLessonFromVisitEvent($id, [$model]),
-            TrainingGroupLessonWork::class
-        );
-        $model->releaseEvents();
-        return $this->repository->delete($model);
+        return $this->groupRepository->withJournalLock($groupId, function () use ($groupId, $lessonIds) {
+            $failedIds = [];
+            $deletedIds = [];
+            foreach (array_unique($lessonIds) as $lessonId) {
+                /** @var TrainingGroupLessonWork|null $lesson */
+                $lesson = $this->repository->get($lessonId);
+                if (!$lesson || (int)$lesson->training_group_id !== (int)$groupId ||
+                    count($this->isAvailableDelete($lessonId)) > 0 ||
+                    !$this->repository->delete($lesson)) {
+                    $failedIds[] = $lessonId;
+                    continue;
+                }
+
+                $deletedIds[] = $lesson->id;
+            }
+
+            if ($deletedIds !== []) {
+                $this->visitRepository->removeLessonsFromGroup($groupId, $deletedIds);
+            }
+
+            return $failedIds;
+        });
     }
 }

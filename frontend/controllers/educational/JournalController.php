@@ -96,8 +96,6 @@ class JournalController extends Controller
 
     public function actionUpdate($id)
     {
-        $form = new JournalForm($id);
-
         $access = new PbacLessonAccess(
             new PbacLessonData(
                 $this->userRepository->get(Yii::$app->rubac->authId()),
@@ -106,23 +104,41 @@ class JournalController extends Controller
         );
         $allowedLessonsId = $access->getAllowedLessonIds();
 
-        if ($form->load(Yii::$app->request->post())) {
-            foreach ($form->participantLessons as $participantLesson) {
-                /** @var ParticipantLessons $participantLesson */
-                $this->service->setVisitStatusParticipant(
-                    $participantLesson->trainingGroupParticipantId,
-                    $participantLesson->lessonIds
-                );
-                $this->service->setParticipantFinishData(
-                    $participantLesson->trainingGroupParticipantId,
-                    $participantLesson->groupProjectThemeId,
-                    $participantLesson->points,
-                    $participantLesson->successFinishing
-                );
-            }
+        if (Yii::$app->request->isPost) {
+            $saved = $this->groupRepository->withJournalLock($id, function () use ($id) {
+                $form = new JournalForm($id);
+                $participantIds = array_column($form->visits, 'training_group_participant_id');
+                if (!$form->load(Yii::$app->request->post())) {
+                    return false;
+                }
 
-            return $this->redirect(['view', 'id' => $id]);
+                foreach ($form->participantLessons as $participantLesson) {
+                    /** @var ParticipantLessons $participantLesson */
+                    if (!in_array($participantLesson->trainingGroupParticipantId, $participantIds)) {
+                        continue;
+                    }
+
+                    $this->service->setVisitStatusParticipant(
+                        $participantLesson->trainingGroupParticipantId,
+                        $participantLesson->lessonIds
+                    );
+                    $this->service->setParticipantFinishData(
+                        $participantLesson->trainingGroupParticipantId,
+                        $participantLesson->groupProjectThemeId,
+                        $participantLesson->points,
+                        $participantLesson->successFinishing
+                    );
+                }
+
+                return true;
+            });
+
+            if ($saved) {
+                return $this->redirect(['view', 'id' => $id]);
+            }
         }
+
+        $form = new JournalForm($id);
 
         $isFullEditAccess =
             Yii::$app->rubac->checkPermission(Yii::$app->rubac->authId(), 'edit_branch_groups') ||

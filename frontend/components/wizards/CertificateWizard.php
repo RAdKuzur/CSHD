@@ -80,7 +80,7 @@ class CertificateWizard
     {
         $genderVerbs = CertificateHelper::getGenderVerbs($participant->participantWork);
 
-        $trainedText = CertificateHelper::getMainText($participant, $genderVerbs);
+        $trainedText = CertificateHelper::getMainText($participant, $genderVerbs, 100, !$certificate->isBudgetWithoutSuccess());
         $size = CertificateHelper::getTextSize(strlen($trainedText));
 
         $content = CertificateBuilder::createStandardCertificate($certificate, $participant, $size, $trainedText);
@@ -189,7 +189,9 @@ class CertificateWizard
             $message = Yii::$app->mailer->compose()
                 ->setFrom('noreply@schooltech.ru')
                 ->setTo($email)
-                ->setSubject('Сертификат об успешном прохождении программы ДО')
+                ->setSubject($certificate->isBudgetWithoutSuccess()
+                    ? 'Сертификат о прохождении программы ДО'
+                    : 'Сертификат об успешном прохождении программы ДО')
                 ->setHtmlBody(
                     'Сертификат находится в прикрепленном файле.<br><br><br>' .
                     'Пожалуйста, обратите внимание, что это сообщение было сгенерировано и отправлено в автоматическом режиме. ' .

@@ -19,8 +19,12 @@ class CertificateHelper
         }
     }
 
-    public static function getMainText(TrainingGroupParticipantWork $participant, array $genderVerbs, int $maxPoints = 100)
-    {
+    public static function getMainText(
+        TrainingGroupParticipantWork $participant,
+        array $genderVerbs,
+        int $maxPoints = 100,
+        bool $showSuccess = true
+    ) {
         $typeText = '';
         if ($participant->trainingGroupWork->trainingProgramWork->isProjectCertificate()) {
             if ($participant->groupProjectThemesWork){
@@ -39,7 +43,8 @@ class CertificateHelper
             }
         }
 
-        return 'успешно '. $genderVerbs[0] . ' обучение по дополнительной общеразвивающей программе 
+        $prefix = $showSuccess ? 'успешно ' : '';
+        return $prefix . $genderVerbs[0] . ' обучение по дополнительной общеразвивающей программе
                             "'.$participant->trainingGroupWork->trainingProgramWork->name.'" в объеме '
                             .$participant->trainingGroupWork->trainingProgram->capacity .' ак. ч.'. $typeText;
     }

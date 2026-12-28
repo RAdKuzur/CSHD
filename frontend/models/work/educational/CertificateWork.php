@@ -21,6 +21,7 @@ class CertificateWork extends Certificate
     const POINTS = 'баллы';
     const LIM = 'лим';
     const INTERMEDIATE = 'промежуточн';
+    const BUDGET_WITHOUT_SUCCESS = 'Основной бюджет (без успешного завершения)';
 
     const PLUS = 'Плюс';
 
@@ -62,6 +63,12 @@ class CertificateWork extends Certificate
     public function isIntermediate()
     {
         return !is_null($this->program_name);
+    }
+
+    public function isBudgetWithoutSuccess(): bool
+    {
+        return !$this->isIntermediate()
+            && $this->certificateTemplatesWork->name === self::BUDGET_WITHOUT_SUCCESS;
     }
 
     /**

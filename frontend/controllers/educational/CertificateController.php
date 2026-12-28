@@ -64,19 +64,19 @@ class CertificateController extends Controller
 
     public function actionCreate($id = null)
     {
-        $form = new CertificateForm(
-            $this->service->buildGroupQuery($id),
-            $this->service->buildParticipantQuery($id)
-        );
+        $form = new CertificateForm($this->service->buildGroupQuery($id));
 
         if ($form->load(Yii::$app->request->post())) {
             $certificateIds = $this->service->saveAllCertificates($form);
-            $this->service->uploadCertificates($certificateIds);
-            return $this->redirect(['download-archive']);
+            if ($certificateIds) {
+                $this->service->uploadCertificates($certificateIds);
+                return $this->redirect(['download-archive']);
+            }
         }
 
         return $this->render('create', [
             'model' => $form,
+            'groupId' => $id,
         ]);
     }
 
@@ -116,11 +116,7 @@ class CertificateController extends Controller
 
     public function actionChangeTemplate($id)
     {
-        $form = new CertificateForm(
-            $this->service->buildGroupQuery($id),
-            $this->service->buildParticipantQuery($id),
-            $id  // Передаем id существующего сертификата
-        );
+        $form = new CertificateForm(null, null, $id);
 
         if ($form->load(Yii::$app->request->post())) {
             // Обновляем только templateId у существующего сертификата
@@ -212,13 +208,21 @@ class CertificateController extends Controller
     public function actionGetParticipants()
     {
         $groupIds = json_decode(Yii::$app->request->get('groupIds'));
+        $templateId = (int)Yii::$app->request->get('templateId');
+        $query = $this->service->buildParticipantQuery($templateId)
+            ->andWhere(['training_group_id' => $groupIds]);
 
         return $this->asJson([
             'gridHtml' => $this->renderPartial(GroupParticipantWidget::GROUP_PARTICIPANT_VIEW, [
                 'dataProvider' => new ActiveDataProvider([
-                    'query' => $this->participantRepository->getParticipantsWithoutCertificates($groupIds),
+                    'query' => $query,
                     'pagination' => false,
                 ]),
+                'model' => null,
+                'nomenclature' => null,
+                'transferGroups' => null,
+                'groupParticipantOption' => null,
+                'showResults' => true,
             ]),
         ]);
     }

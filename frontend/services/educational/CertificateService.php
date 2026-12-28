@@ -12,6 +12,7 @@ use frontend\forms\certificate\CertificateForm;
 use frontend\forms\certificate\IntermediateCertificateForm;
 use frontend\models\work\educational\CertificateWork;
 use Yii;
+use yii\db\ActiveQuery;
 use yii\helpers\FileHelper;
 
 class CertificateService
@@ -39,20 +40,26 @@ class CertificateService
      */
     public function saveAllCertificates(CertificateForm $form)
     {
+        $participants = $form->participants ?? [];
+        $eligible = $this->buildParticipantQuery($form->templateId)
+            ->andWhere(['training_group_participant.id' => $participants]);
+        if (!$participants || (int)$eligible->count() !== count($participants)) {
+            $form->addError('participants', 'Проверьте список получателей и выберите доступных обучающихся.');
+            return [];
+        }
+
         $currentNumber = $this->generateNumber();
         $ids = [];
-        if (is_array($form->participants)) {
-            foreach ($form->participants as $participantId) {
-                $ids[] = $this->repository->save(
-                    CertificateWork::fill(
-                        $currentNumber,
-                        $form->templateId,
-                        $participantId,
-                        CertificateWork::STATUS_CREATE
-                    )
-                );
-                $currentNumber++;
-            }
+        foreach ($participants as $participantId) {
+            $ids[] = $this->repository->save(
+                CertificateWork::fill(
+                    $currentNumber,
+                    $form->templateId,
+                    $participantId,
+                    CertificateWork::STATUS_CREATE
+                )
+            );
+            $currentNumber++;
         }
 
         return $ids;
@@ -182,8 +189,15 @@ class CertificateService
         return $groupId ? $this->groupRepository->getQueryById($groupId) : null;
     }
 
-    public function buildParticipantQuery(?int $groupId)
+    public function buildParticipantQuery(int $templateId): ActiveQuery
     {
-        return $groupId ? $this->participantRepository->getQueryCertificateAllowed($groupId) : null;
+        $template = Yii::createObject(CertificateTemplatesRepository::class)->get($templateId);
+        if (!$template) {
+            throw new \yii\web\BadRequestHttpException('Шаблон сертификата не найден.');
+        }
+
+        return $this->participantRepository->getParticipantsWithoutCertificates(
+            $template->name !== CertificateWork::BUDGET_WITHOUT_SUCCESS
+        );
     }
 }

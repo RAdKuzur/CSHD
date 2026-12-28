@@ -95,23 +95,19 @@ class TrainingGroupParticipantRepository
         return $this->provider->getByParticipantIdAndGroupId($participantId, $groupId);
     }
 
-    public function getParticipantsWithoutCertificates(array $groupIds)
+    public function getParticipantsWithoutCertificates(bool $requireSuccess = true): ActiveQuery
     {
-        return TrainingGroupParticipantWork::find()
-            ->joinWith(['certificatesWork'])
-            ->where(['IN', 'training_group_id', $groupIds])
-            ->andWhere(['success' => true])
-            ->andWhere(['IS', 'certificate.certificate_number', null]);
-    }
+        $query = TrainingGroupParticipantWork::find()
+            ->joinWith(['certificateWork'], false)
+            ->where(['certificate.id' => null]);
 
-    public function getQueryCertificateAllowed(int $groupId)
-    {
-        return TrainingGroupParticipantWork::find()
-            ->joinWith(['trainingGroupWork'])
-            ->joinWith(['certificateWork'])
-            ->where(['training_group.id' => $groupId])
-            ->andWhere(['success' => 1])
-            ->andWhere(['IS', 'certificate.training_group_participant_id', null]);
+        if ($requireSuccess) {
+            return $query->andWhere(['success' => 1]);
+        }
+
+        return $query->andWhere(['training_group_participant.status' => [
+            StudyStatusDictionary::ACTIVE, StudyStatusDictionary::TRANSFER_IN,
+        ]]);
     }
 
     /**

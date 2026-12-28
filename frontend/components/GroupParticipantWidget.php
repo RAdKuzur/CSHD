@@ -3,6 +3,7 @@
 namespace frontend\components;
 
 use yii\base\Widget;
+use yii\helpers\Json;
 use yii\helpers\Url;
 
 class GroupParticipantWidget extends Widget
@@ -111,66 +112,48 @@ class GroupParticipantWidget extends Widget
         });
     });");
     }
-    public function groupParticipantScript($participantUrl){
-        //участники 'get-group-participants-by-branch'
-        if($this->model->id != NULL){
-            $modelId = $this->model->id;
+    public function groupParticipantScript($participantUrl)
+    {
+        $modelId = (int)($this->model->id ?? 0);
+        $templateSelector = Json::htmlEncode($this->config['templateSelector'] ?? null);
+        $url = Json::htmlEncode(Url::to([$participantUrl]));
+        $this->getView()->registerJs(<<<JS
+        const templateSelector = $templateSelector;
+        let participantRequest;
+        function reloadParticipants() {
+            const groupIds = $('.group-checkbox:checked').map(function () {
+                return $(this).data('id');
+            }).get();
+            const data = {
+                groupIds: JSON.stringify(groupIds),
+                modelId: $modelId,
+                nomenclature: $('#order-number-dropdown').val()
+            };
+            const grid = $('.training-group-participant .grid-view').first();
+            if (templateSelector) {
+                data.templateId = $(templateSelector).val();
+                grid.empty();
+            }
+            if (participantRequest) {
+                participantRequest.abort();
+            }
+            participantRequest = $.get($url, data)
+                .done(function (response) {
+                    grid.html(response.gridHtml);
+                })
+                .fail(function (_, status) {
+                    if (status !== 'abort') {
+                        alert('Ошибка при загрузке данных.');
+                    }
+                });
         }
-        else {
-            $modelId = 0;
+        $(document).on('change', '.group-checkbox', reloadParticipants);
+        if (templateSelector) {
+            $(templateSelector).on('change', reloadParticipants);
+            reloadParticipants();
+        } else {
+            $(window).on('load', reloadParticipants);
         }
-        $this->getView()->registerJs("
-        $(document).on('change', '.group-checkbox', function () {
-            const checkedCheckboxes = $('.group-checkbox:checked'); 
-            const groupIds = [];
-            var number = $('#order-number-dropdown').val();
-            var modelId = " . $modelId . ";
-            checkedCheckboxes.each(function () {
-                groupIds.push($(this).data('id')); // Собираем ID всех выбранных чекбоксов
-            });  
-            $.ajax({
-                url: '" . Url::to([$participantUrl]) . "', // Укажите ваш правильный путь к контроллеру
-                type: 'GET',
-                data: { 
-                    groupIds: JSON.stringify(groupIds), 
-                    modelId: modelId, 
-                    nomenclature: number, 
-                }, // Отправляем массив ID
-                success: function (data) {
-                    var gridView = $('.training-group-participant .grid-view');
-                    gridView.html(data.gridHtml); // Обновляем HTML GridView
-                },
-                error: function() {
-                    alert('Ошибка при загрузке данных.');
-                }
-            });
-        });");
-        $this->getView()->registerJs("
-        window.onload = function () {
-            const checkedCheckboxes = $('.group-checkbox:checked'); 
-            const groupIds = [];
-            var number = $('#order-number-dropdown').val();
-            var modelId = " . $modelId . ";
-            checkedCheckboxes.each(function () {
-                groupIds.push($(this).data('id')); // Собираем ID всех выбранных чекбоксов
-            });  
-            $.ajax({
-                url: '" . Url::to([$participantUrl]) . "', // Укажите ваш правильный путь к контроллеру
-                type: 'GET',
-                data: { 
-                    groupIds: JSON.stringify(groupIds), 
-                    modelId: modelId, 
-                    nomenclature:  number,
-                }, // Отправляем массив ID
-                success: function (data) {
-                    var gridView = $('.training-group-participant .grid-view');
-                    gridView.html(data.gridHtml); // Обновляем HTML GridView
-                },
-                error: function() {
-                    alert('Ошибка при загрузке данных.');
-                }
-            });
-        };
-    ");
+        JS);
     }
 }

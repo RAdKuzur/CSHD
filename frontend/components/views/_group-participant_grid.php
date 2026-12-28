@@ -56,6 +56,19 @@ if ($dataProvider != NULL) {
                 ],
                 ['value' =>'fullFio', 'label' => 'ФИО обучающегося',],
                 [
+                    'attribute' => 'points',
+                    'label' => 'Баллы',
+                    'visible' => $showResults ?? false,
+                    'enableSorting' => false,
+                ],
+                [
+                    'label' => 'Успешное завершение',
+                    'visible' => $showResults ?? false,
+                    'value' => function (TrainingGroupParticipantWork $participant) {
+                        return $participant->success ? 'Да' : 'Нет отметки';
+                    },
+                ],
+                [
                     'attribute' => 'dropdownField', // Условное имя атрибута
                     'format' => 'raw', // Чтобы отобразить HTML-код
                     'label' => 'Группа',

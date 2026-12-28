@@ -72,7 +72,7 @@ class CertificateForm extends Model
 
     public function load($data, $formName = null)
     {
-        $this->participants = $data['group-participant-selection'];
+        $this->participants = $data['group-participant-selection'] ?? [];
         return parent::load($data, $formName);
     }
 }

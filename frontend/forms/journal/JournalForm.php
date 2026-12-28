@@ -174,10 +174,7 @@ class JournalForm extends Model
      */
     public function getPrettySuccessFinishing(?int $status)
     {
-        if ($status == 1) {
-            return HtmlBuilder::paintSVG(FilePaths::SVG_CHECK, HtmlBuilder::SVG_PRIMARY_COLOR);
-        }
-        return HtmlBuilder::paintSVG(FilePaths::SVG_CROSS, HtmlBuilder::SVG_CRITICAL_COLOR);
+        return TrainingGroupParticipantWork::renderSuccessIcon($status);
     }
 
     public function getParticipantIcons(ForeignEventParticipantsWork $participant)

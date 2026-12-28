@@ -66,6 +66,14 @@ class TrainingGroupParticipantWork extends TrainingGroupParticipant
         return $this->hasOne(TrainingGroupWork::class, ['id' => 'training_group_id']);
     }
 
+    public static function renderSuccessIcon(?int $success): string
+    {
+        $icon = $success === 1 ? FilePaths::SVG_CHECK : FilePaths::SVG_CROSS;
+        $color = $success === 1 ? HtmlBuilder::SVG_PRIMARY_COLOR : HtmlBuilder::SVG_CRITICAL_COLOR;
+
+        return HtmlBuilder::paintSVG(Yii::getAlias('@frontend/web/' . $icon), $color);
+    }
+
     /**
      * Выводит инфу о статусе обучающегося через подсказчик и иконку
      * @return string

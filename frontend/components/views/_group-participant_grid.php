@@ -23,8 +23,10 @@ use yii\helpers\Html;
 <div class = "training-group-participant">
 <?php
 if ($dataProvider != NULL) {
-    if (NomenclatureDictionary::getStatus($nomenclature) != NomenclatureDictionary::ORDER_TRANSFER) {
+    $orderStatus = NomenclatureDictionary::getStatus($nomenclature);
+    if ($orderStatus !== NomenclatureDictionary::ORDER_TRANSFER) {
         // зачисление и отчисление
+        $isDeduction = $orderStatus === NomenclatureDictionary::ORDER_DEDUCT;
         echo GridView::widget([
             'dataProvider' => $dataProvider,
             'columns' => [
@@ -63,8 +65,13 @@ if ($dataProvider != NULL) {
                 ],
                 [
                     'label' => 'Успешное завершение',
-                    'visible' => $showResults ?? false,
-                    'value' => function (TrainingGroupParticipantWork $participant) {
+                    'visible' => $isDeduction || ($showResults ?? false),
+                    'format' => $isDeduction ? 'raw' : 'text',
+                    'contentOptions' => $isDeduction ? ['class' => 'text-center'] : [],
+                    'value' => function (TrainingGroupParticipantWork $participant) use ($isDeduction) {
+                        if ($isDeduction) {
+                            return TrainingGroupParticipantWork::renderSuccessIcon($participant->success);
+                        }
                         return $participant->success ? 'Да' : 'Нет отметки';
                     },
                 ],
